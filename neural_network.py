@@ -34,7 +34,8 @@ def create_model(X_cv, y_cv, X_train, y_train, epochs=NN_ITERS, alpha=NN_ALPHA, 
         X_train, y_train, epochs=epochs,
         validation_data=(X_cv, y_cv),
         class_weight=class_weight_dict,
-        callbacks=[early_stop]
+        callbacks=[early_stop],
+        verbose=False
     )
 
     return model, history
