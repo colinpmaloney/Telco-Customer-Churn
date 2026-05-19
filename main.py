@@ -53,4 +53,4 @@ if __name__ == "__main__":
     print(f"  Model Cost (J):    {nn_cost_j:.4f}")
     print("============================================\n")
 
-    visualize_data(y_set, log_predictions, nn_predictions, threshold=THRESHOLD)
+    visualize_data(y_set, log_predictions, nn_predictions, lr_threshold=LR_THRESHOLD, nn_threshold=NN_THRESHOLD)
