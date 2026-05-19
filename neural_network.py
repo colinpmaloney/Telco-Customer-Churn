@@ -16,11 +16,12 @@ early_stop = EarlyStopping(
 
 def create_model(X_cv, y_cv, X_train, y_train, epochs=NN_ITERS, alpha=NN_ALPHA, model=None):
     if model is None:
-        model = models[1]  # 1 is currently the best
+        model = models[0]
 
     model.compile(
         loss=tf.keras.losses.BinaryCrossentropy(from_logits=True),
-        optimizer=tf.keras.optimizers.Adam(alpha)
+        optimizer=tf.keras.optimizers.Adam(alpha),
+        metrics=["accuracy"]
     )
 
     # Calculate weights based on actual class distributions

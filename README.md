@@ -72,10 +72,10 @@ Optimizer: Adam
 
 | Metric | Logistic Regression | Neural Network |
 | :--- | :--- | :--- |
-| **Accuracy** | ~0.80 | ~0.79 |
-| **F1-Score** | ~0.54 | ~0.64 |
-| **Training Latency** | ~0.9s | ~4.5s |
-| **Model Cost (J)** | ~0.42 | ~0.52 |
+| **Accuracy** | ~0.80 | ~0.80 |
+| **F1-Score** | ~0.54 | ~0.65 |
+| **Training Latency** | ~0.9s | ~3.1s |
+| **Model Cost (J)** | ~0.42 | ~0.50 |
 
 ### **The Verdict**
 
