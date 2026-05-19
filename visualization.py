@@ -33,21 +33,80 @@ def visualize_data_individually(y_test, predictions, model_name, threshold=0.5):
     plt.show()
 
 
-def visualize_data(y_test, log_predictions, nn_predictions, lr_threshold=0.5, nn_threshold=0.5):
+def visualize_data(y_test, log_predictions, nn_predictions,
+                   lr_metrics: dict, nn_metrics: dict,
+                   lr_threshold=0.5, nn_threshold=0.5):
+    # Figure 1: Metrics tables
+    fig1, ax1 = plt.subplots(1, 2, figsize=(14, 5))
+    fig1.canvas.manager.set_window_title("Telco Churn Rate — Metrics  [← →] to switch")
+    plot_metrics(lr_metrics, "Logistic Regression", ax1[0])
+    plot_metrics(nn_metrics, "Neural Network", ax1[1])
+    plt.tight_layout()
+
+    # Figure 2: Confusion matrices + confidence histograms
     log_y_hat = np.where(log_predictions >= lr_threshold, 1, 0)
     nn_y_hat = np.where(nn_predictions >= nn_threshold, 1, 0)
 
-    fig, ax = plt.subplots(2, 2, figsize=(14, 9))
-    fig.subplots_adjust(wspace=10, hspace=20)
-    fig.canvas.manager.set_window_title("Telco Churn Rate")
-
+    fig2, ax2 = plt.subplots(2, 2, figsize=(14, 9))
+    fig2.canvas.manager.set_window_title("Telco Churn Rate — Charts  [← →] to switch")
     plot_error_confidence(y_test, log_predictions,
-                          log_y_hat, lr_threshold, "LR", ax, 0)
+                          log_y_hat, lr_threshold, "LR", ax2, 0)
     plot_error_confidence(y_test, nn_predictions,
-                          nn_y_hat, nn_threshold, "NN", ax, 1)
-
+                          nn_y_hat, nn_threshold, "NN", ax2, 1)
     plt.tight_layout()
+
+    # Arrow-key navigation between the two windows
+    figures = [fig1, fig2]
+    idx = [0]
+
+    def on_key(event):
+        if event.key == 'right':
+            idx[0] = (idx[0] + 1) % len(figures)
+        elif event.key == 'left':
+            idx[0] = (idx[0] - 1) % len(figures)
+        else:
+            return
+        target = figures[idx[0]]
+        try:
+            target.canvas.manager.window.tkraise()        # TkAgg (macOS default)
+        except AttributeError:
+            try:
+                target.canvas.manager.window.raise_()     # Qt backends
+            except AttributeError:
+                target.canvas.manager.show()              # other backends
+
+    for fig in figures:
+        fig.canvas.mpl_connect('key_press_event', on_key)
+
     plt.show()
+
+
+def plot_metrics(metrics: dict, title: str, ax):
+    ax.axis("off")
+    ax.set_title(title, fontsize=14, fontweight="bold", pad=10)
+
+    rows = [[k, f"{v:.4f}" if isinstance(v, float) else str(v)]
+            for k, v in metrics.items()]
+
+    table = ax.table(
+        cellText=rows,
+        colLabels=["Metric", "Value"],
+        cellLoc="center",
+        loc="center",
+        bbox=[0.1, 0.0, 0.8, 1.0]
+    )
+    table.auto_set_font_size(False)
+    table.set_fontsize(11)
+
+    for (row, col), cell in table.get_celld().items():
+        cell.set_edgecolor("#cccccc")
+        if row == 0:
+            cell.set_facecolor("#2c7bb6")
+            cell.set_text_props(color="white", fontweight="bold")
+        elif row % 2 == 0:
+            cell.set_facecolor("#f0f4f8")
+        else:
+            cell.set_facecolor("#ffffff")
 
 
 def plot_error_confidence(y_test, predictions, y_hat, threshold, model_name, ax, col):

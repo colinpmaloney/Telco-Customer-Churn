@@ -27,6 +27,13 @@ if __name__ == "__main__":
     lr_f1 = f1_score(y_set, log_y_hat)
     lr_cost_j = cost_function_vectorized(X_set, y_set, w, b)
 
+    lr_metrics = {
+        "Accuracy":  lr_accuracy,
+        "F1-Score":  lr_f1,
+        "Cost (J)":  lr_cost_j,
+        "Latency":   f"{lr_latency:.2f}s",
+    }
+
     print("\n========== Logistic Regression Metrics ==========")
     print(f"  Accuracy:          {lr_accuracy:.4f}")
     print(f"  F1-Score:          {lr_f1:.4f}")
@@ -48,6 +55,16 @@ if __name__ == "__main__":
     nn_predictions_p = nn.sigmoid(nn_predictions).numpy()
     nn_y_hat = (nn_predictions_p >= NN_THRESHOLD).astype(int)
     nn_f1 = f1_score(y_set, nn_y_hat)
+
+    nn_metrics = {
+        "Model":          model.name,
+        "Best Epoch":     f"{best_epoch + 1} / {len(history.history['val_loss'])}",
+        "Train Accuracy": nn_train_acc,
+        "Val Accuracy":   nn_val_acc,
+        "Val Cost (J)":   nn_cost_j,
+        "F1-Score":       nn_f1,
+        "Latency":        f"{nn_latency:.2f}s",
+    }
 
     print(f"\n========== Neural Network: {model.name} ==========")
     print(f"  Best Epoch:        {best_epoch + 1} / {len(history.history['val_loss'])}")
