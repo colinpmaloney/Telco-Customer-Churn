@@ -1,9 +1,12 @@
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
+_DATA_PATH = Path(__file__).parent / "datasets" / "Telco-Customer-Churn.csv"
+
 
 def initialize_data():
-    df = pd.read_csv("datasets/Telco-Customer-Churn.csv")
+    df = pd.read_csv(_DATA_PATH)
     df.drop(columns=["customerID"], inplace=True)
 
     # Dealing with " " (Empty String) Fields
