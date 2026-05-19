@@ -16,7 +16,7 @@ early_stop = EarlyStopping(
 
 def create_model(X_cv, y_cv, X_train, y_train, epochs=NN_ITERS, alpha=NN_ALPHA, model=None):
     if model is None:
-        model = models[0]
+        model = models[10]
 
     model.compile(
         loss=tf.keras.losses.BinaryCrossentropy(from_logits=True),
