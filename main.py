@@ -6,9 +6,11 @@ from data_processing import initialize_data
 from logistic_regression import gradient_descent_vectorized, sigmoid, cost_function_vectorized
 from neural_network import create_model
 from tensorflow import nn
-from visualization import visualize_data
+from tensorflow.keras.models import Model
+from visualization import compare_models, visualize_data
 
 from constants import LR_THRESHOLD, NN_THRESHOLD, DEV_MODE
+from models import models
 
 
 if __name__ == "__main__":
@@ -35,22 +37,33 @@ if __name__ == "__main__":
     print("==================================================\n")
 
     # --- Neural Network ---
-    nn_start = time.time()
-    model, history = create_model(X_cv, y_cv, X_train, y_train)
-    nn_latency = time.time() - nn_start
+    trained_models = [None] * len(models)
+    f1_scores = [0.] * len(models)
 
-    nn_predictions = model.predict(X_set)
-    nn_predictions_p = nn.sigmoid(nn_predictions)
-    nn_y_hat = (nn_predictions_p >= NN_THRESHOLD).astype(int)
-    nn_accuracy = accuracy_score(y_set, nn_y_hat)
-    nn_f1 = f1_score(y_set, nn_y_hat)
-    nn_cost_j = history.history["val_loss"][-1]
+    for i, model in enumerate(models):
+        nn_start = time.time()
+        model, history = create_model(
+            X_cv, y_cv, X_train, y_train, model=model)
+        nn_latency = time.time() - nn_start
 
-    print("\n========== Neural Network Metrics ==========")
-    print(f"  Accuracy:          {nn_accuracy:.4f}")
-    print(f"  F1-Score:          {nn_f1:.4f}")
-    print(f"  Training Latency:  {nn_latency:.2f}s")
-    print(f"  Model Cost (J):    {nn_cost_j:.4f}")
-    print("============================================\n")
+        nn_predictions = model.predict(X_set)
+        nn_predictions_p = nn.sigmoid(nn_predictions).numpy()
+        nn_y_hat = (nn_predictions_p >= NN_THRESHOLD).astype(int)
+        nn_accuracy = accuracy_score(y_set, nn_y_hat)
+        nn_f1 = f1_score(y_set, nn_y_hat)
+        nn_cost_j = history.history["val_loss"][-1]
 
-    visualize_data(y_set, log_predictions, nn_predictions, lr_threshold=LR_THRESHOLD, nn_threshold=NN_THRESHOLD)
+        f1_scores[i] = nn_f1
+        trained_models[i] = model
+
+    compare_models(trained_models, f1_scores)
+
+    # print("\n========== Neural Network Metrics ==========")
+    # print(f"  Accuracy:          {nn_accuracy:.4f}")
+    # print(f"  F1-Score:          {nn_f1:.4f}")
+    # print(f"  Training Latency:  {nn_latency:.2f}s")
+    # print(f"  Model Cost (J):    {nn_cost_j:.4f}")
+    # print("============================================\n")
+
+    # visualize_data(y_set, log_predictions, nn_predictions,
+    #                lr_threshold=LR_THRESHOLD, nn_threshold=NN_THRESHOLD)
