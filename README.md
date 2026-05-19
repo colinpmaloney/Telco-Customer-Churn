@@ -28,10 +28,12 @@ Using the **IBM Telco Customer Churn** dataset, I am predicting whether a custom
 
 ```
 Input (30 features)
+├─ Dense(128, ReLU) + L2
+├─ Dropout(0.02)
 ├─ Dense(64, ReLU) + L2
-├─ Dropout(0.1)
+├─ Dropout(0.02)
 ├─ Dense(32, ReLU) + L2
-├─ Dropout(0.1)
+├─ Dropout(0.02)
 └─ Dense(1, Linear)
 ```
 Loss Function: Binary Cross-Entropy
