@@ -58,5 +58,6 @@ if __name__ == "__main__":
     print(f"  Latency:           {nn_latency:.2f}s")
     print("====================================================\n")
 
-    visualize_data(y_set, log_predictions, nn_predictions,
+    visualize_data(y_set, log_predictions, nn_predictions_p,
+                   lr_metrics=lr_metrics, nn_metrics=nn_metrics,
                    lr_threshold=LR_THRESHOLD, nn_threshold=NN_THRESHOLD)
