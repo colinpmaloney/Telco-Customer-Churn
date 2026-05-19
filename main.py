@@ -5,6 +5,7 @@ from sklearn.metrics import accuracy_score, f1_score
 from data_processing import initialize_data
 from logistic_regression import gradient_descent_vectorized, sigmoid, cost_function_vectorized
 from neural_network import create_model
+from tensorflow import nn
 from visualization import visualize_data
 
 THRESHOLD = 0.57
@@ -54,7 +55,8 @@ if __name__ == "__main__":
     nn_latency = time.time() - nn_start
 
     nn_predictions = model.predict(X_set)
-    nn_y_hat = (nn_predictions >= THRESHOLD).astype(int)
+    nn_predictions_p = nn.sigmoid(nn_predictions)
+    nn_y_hat = (nn_predictions_p >= NN_THRESHOLD).astype(int)
     nn_accuracy = accuracy_score(y_set, nn_y_hat)
     nn_f1 = f1_score(y_set, nn_y_hat)
     nn_cost_j = history.history["val_loss"][-1]
