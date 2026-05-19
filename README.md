@@ -1,119 +1,157 @@
-# Telco Churn: Logistic Regression vs. Neural Network Showdown
+# Telco Churn: Logistic Regression vs. Neural Network
 
-### **The Mission**
-The goal of this project is to move beyond "black-box" modeling. I am comparing a baseline **Logistic Regression** model against an **Advanced Neural Network** to predict customer churn.
+### The Mission
+The goal of this project is to move beyond "black-box" modeling. I compare a hand-built **Logistic Regression** model against a tuned **Neural Network** to predict customer churn, documenting every design decision and its measured impact.
 
-I'm documenting the transition from Course 1 (Supervised Learning) to Course 2 (Advanced Learning Algorithms) of the Stanford Online Machine Learning Specialization by evaluating model complexity vs. performance gains.
+This project spans Courses 1 and 2 of the [Stanford Machine Learning Specialization](https://www.coursera.org/specializations/machine-learning-introduction) by Andrew Ng — evaluating model complexity against real performance gains on a business problem.
 
-### **Business Context**
-Customer churn is a critical metric for service providers. Identifying at-risk customers allows for proactive retention strategies. This project aims to determine if the increased computational cost of a Neural Network provides a significant enough "lift" in recall to justify its deployment over a simpler linear model.
+### Business Context
+Customer churn is a critical metric for service providers. Identifying at-risk customers before they leave allows for targeted retention strategies. This project asks: does the added complexity of a Neural Network produce enough lift in recall to justify deployment over a simpler linear model?
 
-### **The Problem**
-Using the **IBM Telco Customer Churn** dataset, I am predicting whether a customer will leave a service provider based on 19 features including contract type, monthly charges, and tenure.
+### The Dataset
+**IBM Telco Customer Churn** — ~7,000 customers, 19 raw features (30 after encoding). Target variable: `Churn` (binary). Class imbalance: ~73% stayed, ~27% churned.
 
 ---
 
-## **Technical Implementation**
+## Results
 
-### **1. Data Engineering & Pre-processing**
-*   **Source:** IBM Telco Customer Churn dataset (~7,000 rows, 19 features → 30 after encoding).
-*   **Cleaning:** Handled empty string values in `TotalCharges` (converted to NaN, dropped).
-*   **Encoding:** One-Hot Encoding for 15 nominal categorical features.
-*   **Normalization:** Z-Score normalization `(x - mean) / std` for the 3 numerical features (`TotalCharges`, `MonthlyCharges`, `tenure`). Z-score was chosen over range normalization because it guarantees unit variance regardless of original scale, giving gradient descent smoother loss contours.
-*   **Split:** 80/10/10 train/cv/test (`random_state=817`). All normalization statistics are computed on the training set only to prevent data leakage. Cross Validation set was used to prevent overfitting the training & testing set.
+### Final Metrics
 
-### **2. Model Architectures**
-*   **Baseline:** Logistic Regression with L2 Regularization (vectorized NumPy implementation).
-*   **Challenger:** 3-layer Neural Network (TensorFlow/Keras).
+![Metrics Comparison](Images/Metrics-Comparison.png)
+
+| Metric | Logistic Regression | Neural Network |
+| :--- | :--- | :--- |
+| **Accuracy** | 0.7952 | 0.7866 (val) |
+| **F1-Score** | 0.5472 | 0.6381 |
+| **Cost (J)** | 0.4173 | 0.4670 |
+| **Training Latency** | 1.00s | 4.29s |
+
+**The Neural Network wins on F1-Score (+0.09)** — the metric that matters most here because it balances precision and recall on imbalanced churn data. Logistic Regression has marginally higher raw accuracy but misses far more churners (112 false negatives vs. 65).
+
+### Error & Confidence Breakdown
+
+![Error Breakdown](Images/Error-Breakdown.png)
+
+The confusion matrices show the key tradeoff clearly: LR is more conservative (fewer false positives, more missed churners), while the NN catches significantly more actual churners at the cost of more false alarms. The confidence histograms show the NN produces a much better-separated distribution — the blue (stayed) and red (churned) curves diverge more cleanly, which is why F1 is higher.
+
+### Architecture Sweep
+
+![Model Comparison](Images/Model-Comparison.png)
+
+14 architectures were evaluated across width, depth, and dropout levels. **The best model — `Churn-128-64-d0.00` (F1: 0.667) — uses no dropout at all**, relying solely on L2 regularization. This makes sense: at ~7K rows, stochastic dropout introduces more noise than benefit. The dropout sweep (0.00 → 0.30) shows a clear inverse relationship — higher dropout consistently hurts performance on this dataset size.
+
+---
+
+## Technical Implementation
+
+### 1. Data Engineering & Pre-processing
+
+- **Cleaning:** Empty strings in `TotalCharges` converted to `NaN` and dropped (11 rows).
+- **Encoding:** One-Hot Encoding for 15 categorical features (`drop_first=True`).
+- **Feature Engineering:** 5 derived features added:
+
+| Feature | Definition | Rationale |
+| :--- | :--- | :--- |
+| `CoreProductsCount` | Internet + Phone subscriptions | Measures service commitment |
+| `InternetAddonsCount` | Sum of 4 internet add-on flags | Higher addons → higher lock-in |
+| `Unprotected` | No OnlineSecurity AND no TechSupport | Dissatisfied users are churn-prone |
+| `Relationships` | Has Partner OR Dependents | Stable home life correlates with lower churn |
+| `IsHighRisk` | High charges + short tenure + no 2yr contract | Composite high-churn-risk flag |
+
+- **Normalization:** Z-score `(x - μ) / σ` for 5 continuous features. Statistics fit on training set only — applied to CV and test sets to prevent leakage.
+- **Split:** 80/10/10 train/cv/test (`random_state=817`). CV set used exclusively for validation during training; test set held out until final evaluation.
+
+### 2. Model Architectures
+
+**Logistic Regression** — vectorized NumPy implementation with L2 regularization.
+
+**Neural Network** — best architecture from a 14-model sweep:
 
 ```
 Input (30 features)
-├─ Dense(128, ReLU) + L2
-├─ Dropout(0.02)
-├─ Dense(64, ReLU) + L2
-├─ Dropout(0.02)
-├─ Dense(32, ReLU) + L2
-├─ Dropout(0.02)
-└─ Dense(1, Linear)
+├─ Dense(128, ReLU) + L2(λ=0.001)
+├─ Dense(64,  ReLU) + L2(λ=0.001)
+└─ Dense(1,   Linear)              ← logits, sigmoid applied post-training
 ```
-Loss Function: Binary Cross-Entropy
-Optimizer: Adam
+
+> No Dropout — on this dataset size, L2 alone is sufficient. Stacking Dropout compounds over-regularization and hurts F1.
+
+- **Loss:** `BinaryCrossentropy(from_logits=True)` — numerically more stable than applying sigmoid inside the layer.
+- **Optimizer:** Adam (α=0.001)
+- **Early Stopping:** `patience=15`, `restore_best_weights=True` — model weights are restored to the best-validation-loss epoch, not the final epoch.
+- **Class Weights:** Computed via `sklearn.utils.class_weight.compute_class_weight` to address the 73/27 imbalance.
 
 ---
 
-## **Model Tuning**
+## Tuning Log
 
-### **Hyperparameter Showdown**
+### Hyperparameters
 
 | Parameter | Logistic Regression | Neural Network |
 | :--- | :--- | :--- |
-| **Learning Rate (Alpha)** | 1.0 | 0.001 |
-| **Regularization (Lambda)** | 0.0001 | 0.001 |
-| **Convergence (Epochs)** | 10,000 | 300 (early stopping, patience=15) |
+| **Learning Rate (α)** | 1.0 | 0.001 |
+| **Regularization (λ)** | 0.0001 | 0.001 |
+| **Iterations / Epochs** | 10,000 | 300 (early stopping, patience=15) |
 | **Classification Threshold** | 0.57 | 0.57 |
 
-### **Optimization Techniques Applied (Neural Network)**
+### Optimization Decisions (Neural Network)
 
-| Technique | Result | Notes |
+| Technique | Outcome | Notes |
 | :--- | :--- | :--- |
-| Raised Alpha 0.0001 → 0.001 | ✅ Improved | Adam's default; previous LR was too small to converge in 100 epochs |
-| EarlyStopping (patience=15) | ✅ Improved | Restores best weights; cut training time from ~12s to ~3-5s |
-| L2 Regularization (λ=0.001) | ✅ Improved | Penalizes large weights; prevents overfitting |
-| Dropout reduction 0.3 → 0.1 | ✅ Improved | L2 was already regularizing; stacking both over-regularized the model |
-| Feature Engineering | ✅ Improved | Applied weights to CoreServiceCounts, StreamingServiceCounts, and InternetServiceCounts |
+| Raised α: 0.0001 → 0.001 | ✅ Improved | Adam's standard default; previous LR was too low to converge in 300 epochs |
+| EarlyStopping (patience=15) | ✅ Improved | Restores best weights; prevents reporting stale last-epoch metrics |
+| L2 Regularization (λ=0.001) | ✅ Improved | Penalizes large weights without stochastic noise |
+| Dropout reduction 0.3 → 0.0 | ✅ Improved | L2 already regularizes; Dropout added noise on a small dataset |
+| Feature Engineering | ✅ Improved | +0.01 F1 from service count aggregations and `IsHighRisk` composite flag |
 | Z-Score normalization | ✅ Improved | More stable gradient flow than range normalization |
-| Threshold tuning (0.5 → 0.57) | ✅ Improved | Reduced false positives (predicting churn when customer actually stayed) |
+| Threshold tuning (0.5 → 0.57) | ✅ Improved | Reduced false positives (predict churn when customer stayed) |
 | ReduceLROnPlateau | ❌ Reverted | Caused model to overtrain past its best checkpoint |
 | BatchNormalization | ❌ Reverted | Dataset too small for stable batch statistics; compounded over-regularization |
 
 ---
 
-## **Final Comparison: Which One Wins?**
-
-*Run `python3 main.py` to populate with live values.*
-
-| Metric | Logistic Regression | Neural Network |
-| :--- | :--- | :--- |
-| **Accuracy** | ~0.80 | ~0.80 |
-| **F1-Score** | ~0.54 | ~0.65 |
-| **Training Latency** | ~0.9s | ~3.1s |
-| **Model Cost (J)** | ~0.42 | ~0.50 |
-
-### **The Verdict**
-
-The Neural Network outperforms Logistic Regression on accuracy and F1 but at significantly higher training complexity and latency. For a dataset of this size (~7K rows), the performance gap may not justify the added complexity in a production context — Logistic Regression remains a strong, interpretable baseline.
-
-### **Performance Ceiling**
-This dataset has a practical accuracy ceiling of ~82-84% for any single model. Pushing past ~0.78 requires **feature engineering** — creating interaction terms like `num_services`, `cost_per_service`, and `tenure` buckets — rather than further architecture tuning.
-
----
-
-## **Key Takeaways**
+## Key Takeaways
 
 **Data Pre-Processing**
-- NaN values propagate through all computations — must be handled before any modeling.
-- Z-Score normalization outperforms range normalization for neural networks because it standardizes variance, not just scale.
-- Normalization statistics must be computed on training data only to prevent data leakage into the test set.
+- NaN values propagate silently — must be handled before any modeling.
+- Z-Score normalization is preferable to range normalization for neural networks because it standardizes variance, not just scale, giving gradient descent smoother loss contours.
+- Normalization statistics must be computed on training data only. Applying them to CV/test before fitting is data leakage.
 
 **Logistic Regression**
-- Feature scaling allows a much higher learning rate (alpha=1 vs ~0.001), reducing the iterations needed to converge.
-- Vectorization (matrix operations vs loops) speeds up computation dramatically.
+- Feature scaling unlocks a much higher learning rate (α=1 vs α=0.001 for NN), reducing the iterations needed to converge.
+- Vectorized matrix operations are dramatically faster than per-sample loops.
 
 **Neural Network**
-- A learning rate that is too low (0.0001) will fail to converge in a reasonable number of epochs
-- EarlyStopping with `restore_best_weights=True` is essential: without it, you report the last epoch's weights, not the best.
-- Dropout and L2 Regularization both fight overfitting. When both are active, they can compound and *underfit* the model. Tune them together, not independently.
-- Not every technique helps every model — ReduceLROnPlateau and BatchNormalization both hurt performance here. Always measure; never assume.
-- Accuracy and F1 measure different things. On imbalanced data, a model can increase accuracy by predicting the majority class more aggressively, which simultaneously hurts F1. For a churn use case, F1 is the more honest metric.
-- Threshold tuning is free: adjusting the classification cutoff requires no retraining and can meaningfully shift the precision/recall tradeoff based on what the confusion matrix shows.
+- A learning rate that is too low (0.0001) fails to converge meaningfully in a bounded epoch budget.
+- `EarlyStopping(restore_best_weights=True)` is essential — without it, you use the final epoch's weights, not the best ones.
+- Dropout and L2 both fight overfitting, but they compound. On a small dataset, running both at non-trivial values causes underfitting. Tune them together.
+- Not every technique helps every model — ReduceLROnPlateau and BatchNormalization both hurt here. Always measure; never assume.
+- Accuracy and F1 measure different things. On imbalanced data, a model can improve accuracy by predicting the majority class more aggressively while simultaneously hurting F1. F1 is the honest metric for churn.
+- Threshold tuning is free — adjusting the classification cutoff requires no retraining and directly shifts the precision/recall tradeoff.
 
 **General**
-- Vectorization significantly speeds up computations.
 - Change one variable at a time — otherwise you can't isolate what caused an improvement or regression.
+- The practical accuracy ceiling for this dataset is ~82–84% for any single model. Gains past ~0.78 come from feature engineering, not architecture tuning.
 
 ---
 
-### **How to Run**
-1. Clone the repo.
-2. Install dependencies: `pip install -r requirements.txt`.
-3. Execute the analysis: `python3 main.py`
+## How to Run
+
+```bash
+git clone https://github.com/colinpmaloney/Telco-Customer-Churn.git
+cd Telco-Customer-Churn
+pip install -r requirements.txt
+python3 main.py
+```
+
+Output: a single interactive window with two navigable pages (`← →` arrow keys):
+- **Page 1** — side-by-side metrics tables for LR and NN
+- **Page 2** — confusion matrices and confidence/threshold histograms
+
+To run the full architecture sweep instead:
+```python
+# In comparisons.py __main__ block, replace:
+comparison.logistic_neural_compare()
+# with:
+comparison.compare_neural_models()
+```
