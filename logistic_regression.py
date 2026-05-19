@@ -1,4 +1,5 @@
 import numpy as np
+from constants import LR_LAMBDA, LR_ALPHA, LR_ITERS
 
 
 def sigmoid(z):
@@ -67,7 +68,7 @@ def gradient_descent(X, y, w, b, lambda_, alpha, iters):
 # Vectorized Implementations Below
 
 
-def cost_function_vectorized(X, y, w, b, lambda_):
+def cost_function_vectorized(X, y, w, b, lambda_=LR_LAMBDA):
     m, n = X.shape
 
     Z = np.dot(X, w) + b
@@ -99,7 +100,7 @@ def compute_gradient_vectorized(X, y, w, b, lambda_):
     return (dj_dw, dj_db)
 
 
-def gradient_descent_vectorized(X, y, w, b, lambda_, alpha, iters):
+def gradient_descent_vectorized(X, y, w, b, lambda_=LR_LAMBDA, alpha=LR_ALPHA, iters=LR_ITERS):
     m, n = X.shape
 
     for iter in range(iters):

@@ -2,9 +2,9 @@ import numpy as np
 from sklearn.utils.class_weight import compute_class_weight
 import tensorflow as tf
 from tensorflow.keras.callbacks import EarlyStopping
-from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import Dense, Dropout
-from tensorflow.keras.regularizers import l2
+
+from models import models
+from constants import NN_ITERS, NN_ALPHA
 
 
 early_stop = EarlyStopping(
@@ -13,16 +13,10 @@ early_stop = EarlyStopping(
     restore_best_weights=True
 )
 
-def create_model(X_cv, y_cv, X_train, y_train, epochs, alpha, lambda_):
-    model = Sequential([
-        Dense(units=64, activation="relu", kernel_regularizer=l2(lambda_)),
-        Dropout(0.1),
-        Dense(units=32, activation="relu", kernel_regularizer=l2(lambda_)),
-        Dropout(0.1),
-        Dense(units=1, activation="linear"),
-    ],
-        name="Churn-Model"
-    )
+
+def create_model(X_cv, y_cv, X_train, y_train, epochs=NN_ITERS, alpha=NN_ALPHA, model=None):
+    if model is None:
+        model = models[1]  # 1 is currently the best
 
     model.compile(
         loss=tf.keras.losses.BinaryCrossentropy(from_logits=True),

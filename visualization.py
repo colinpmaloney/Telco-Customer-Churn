@@ -32,18 +32,18 @@ def visualize_data_individually(y_test, predictions, model_name, threshold=0.5):
     plt.show()
 
 
-def visualize_data(y_test, log_predictions, nn_predictions, threshold=0.5):
-    log_y_hat = np.where(log_predictions >= threshold, 1, 0)
-    nn_y_hat = np.where(nn_predictions >= threshold, 1, 0)
+def visualize_data(y_test, log_predictions, nn_predictions, lr_threshold=0.5, nn_threshold = 0.5):
+    log_y_hat = np.where(log_predictions >= lr_threshold, 1, 0)
+    nn_y_hat = np.where(nn_predictions >= nn_threshold, 1, 0)
 
     fig, ax = plt.subplots(2, 2, figsize=(14, 9))
     fig.subplots_adjust(wspace=10, hspace=20)
     fig.canvas.manager.set_window_title("Telco Churn Rate")
 
     plot_error_confidence(y_test, log_predictions,
-                          log_y_hat, threshold, "LR", ax, 0)
+                          log_y_hat, lr_threshold, "LR", ax, 0)
     plot_error_confidence(y_test, nn_predictions,
-                          nn_y_hat, threshold, "NN", ax, 1)
+                          nn_y_hat, nn_threshold, "NN", ax, 1)
 
     plt.tight_layout()
     plt.show()

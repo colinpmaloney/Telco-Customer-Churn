@@ -8,36 +8,24 @@ from neural_network import create_model
 from tensorflow import nn
 from visualization import visualize_data
 
-THRESHOLD = 0.57
+from constants import LR_THRESHOLD, NN_THRESHOLD, DEV_MODE
 
-LR_ITERS = 10000
-LR_LAMBDA = 0.0001
-LR_ALPHA = 1
-
-NN_ITERS = 300
-NN_ALPHA = 0.001
-NN_LAMBDA = 0.001
-
-DEV_MODE = False
 
 if __name__ == "__main__":
-    # ADD CV stfuf
     X_train, y_train, X_cv, y_cv, X_test, y_test, w, b = initialize_data()
     X_set = X_cv if DEV_MODE else X_test
     y_set = y_cv if DEV_MODE else y_test
 
     # --- Logistic Regression ---
     lr_start = time.time()
-    w, b = gradient_descent_vectorized(
-        X_train, y_train, w, b, lambda_=LR_LAMBDA, alpha=LR_ALPHA, iters=LR_ITERS
-    )
+    w, b = gradient_descent_vectorized(X_train, y_train, w, b)
     lr_latency = time.time() - lr_start
 
     log_predictions = sigmoid(np.dot(X_set, w) + b)
-    log_y_hat = (log_predictions >= THRESHOLD).astype(int)
+    log_y_hat = (log_predictions >= LR_THRESHOLD).astype(int)
     lr_accuracy = accuracy_score(y_set, log_y_hat)
     lr_f1 = f1_score(y_set, log_y_hat)
-    lr_cost_j = cost_function_vectorized(X_set, y_set, w, b, LR_LAMBDA)
+    lr_cost_j = cost_function_vectorized(X_set, y_set, w, b)
 
     print("\n========== Logistic Regression Metrics ==========")
     print(f"  Accuracy:          {lr_accuracy:.4f}")
@@ -48,10 +36,7 @@ if __name__ == "__main__":
 
     # --- Neural Network ---
     nn_start = time.time()
-    model, history = create_model(
-        X_cv, y_cv, X_train, y_train,
-        epochs=NN_ITERS, alpha=NN_ALPHA, lambda_=NN_LAMBDA
-    )
+    model, history = create_model(X_cv, y_cv, X_train, y_train)
     nn_latency = time.time() - nn_start
 
     nn_predictions = model.predict(X_set)
