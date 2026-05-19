@@ -36,48 +36,38 @@ def visualize_data_individually(y_test, predictions, model_name, threshold=0.5):
 def visualize_data(y_test, log_predictions, nn_predictions,
                    lr_metrics: dict, nn_metrics: dict,
                    lr_threshold=0.5, nn_threshold=0.5):
-    # Figure 1: Metrics tables
-    fig1, ax1 = plt.subplots(1, 2, figsize=(14, 5))
-    fig1.canvas.manager.set_window_title("Telco Churn Rate — Metrics  [← →] to switch")
-    plot_metrics(lr_metrics, "Logistic Regression", ax1[0])
-    plot_metrics(nn_metrics, "Neural Network", ax1[1])
-    plt.tight_layout()
-
-    # Figure 2: Confusion matrices + confidence histograms
     log_y_hat = np.where(log_predictions >= lr_threshold, 1, 0)
     nn_y_hat = np.where(nn_predictions >= nn_threshold, 1, 0)
 
-    fig2, ax2 = plt.subplots(2, 2, figsize=(14, 9))
-    fig2.canvas.manager.set_window_title("Telco Churn Rate — Charts  [← →] to switch")
-    plot_error_confidence(y_test, log_predictions,
-                          log_y_hat, lr_threshold, "LR", ax2, 0)
-    plot_error_confidence(y_test, nn_predictions,
-                          nn_y_hat, nn_threshold, "NN", ax2, 1)
-    plt.tight_layout()
+    fig = plt.figure(figsize=(14, 9))
+    fig.canvas.manager.set_window_title("Telco Churn Rate  [← →] to switch pages")
 
-    # Arrow-key navigation between the two windows
-    figures = [fig1, fig2]
-    idx = [0]
+    page = [0]
+
+    def draw(idx):
+        fig.clear()
+        if idx == 0:
+            ax = fig.subplots(1, 2)
+            fig.suptitle("Page 1 / 2 — Metrics", fontsize=12, color="#777777")
+            plot_metrics(lr_metrics, "Logistic Regression", ax[0])
+            plot_metrics(nn_metrics, "Neural Network", ax[1])
+        else:
+            ax = fig.subplots(2, 2)
+            fig.suptitle("Page 2 / 2 — Charts", fontsize=12, color="#777777")
+            plot_error_confidence(y_test, log_predictions,
+                                  log_y_hat, lr_threshold, "LR", ax, 0)
+            plot_error_confidence(y_test, nn_predictions,
+                                  nn_y_hat, nn_threshold, "NN", ax, 1)
+        fig.tight_layout()
+        fig.canvas.draw()
 
     def on_key(event):
-        if event.key == 'right':
-            idx[0] = (idx[0] + 1) % len(figures)
-        elif event.key == 'left':
-            idx[0] = (idx[0] - 1) % len(figures)
-        else:
-            return
-        target = figures[idx[0]]
-        try:
-            target.canvas.manager.window.tkraise()        # TkAgg (macOS default)
-        except AttributeError:
-            try:
-                target.canvas.manager.window.raise_()     # Qt backends
-            except AttributeError:
-                target.canvas.manager.show()              # other backends
+        if event.key in ('right', 'left'):
+            page[0] = (page[0] + (1 if event.key == 'right' else -1)) % 2
+            draw(page[0])
 
-    for fig in figures:
-        fig.canvas.mpl_connect('key_press_event', on_key)
-
+    fig.canvas.mpl_connect('key_press_event', on_key)
+    draw(0)
     plt.show()
 
 
