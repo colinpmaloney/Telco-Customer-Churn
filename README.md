@@ -24,9 +24,9 @@ Customer churn is a critical metric for service providers. Identifying at-risk c
 | **Accuracy** | 0.7952 | 0.7980 (val) | — |
 | **F1-Score** | 0.5472 | 0.6229 | **0.6572** |
 | **Cost (J)** | 0.4173 | 0.4786 | — |
-| **Training Latency** | 1.00s | 3.55s | **0.52s** |
+| **Training Latency** | 1.00s | 3.55s | **0.16s** |
 
-**XGBoost wins on F1-Score (+0.034 over NN) while training 7× faster.** On structured tabular data, gradient boosted trees consistently outperform neural networks at this data scale — capturing non-linear feature interactions without requiring normalization, architecture search, or careful learning rate tuning.
+**XGBoost wins on F1-Score (+0.034 over NN) while training 22× faster.** On structured tabular data, gradient boosted trees consistently outperform neural networks at this data scale — capturing non-linear feature interactions without requiring normalization, architecture search, or careful learning rate tuning.
 
 ### Error & Confidence Breakdown
 
@@ -166,7 +166,7 @@ Each parameter was swept independently on CV F1, holding all others fixed. Test 
 - Threshold tuning is free — adjusting the classification cutoff requires no retraining and directly shifts the precision/recall tradeoff.
 
 **XGBoost / Boosted Tree Ensembles**
-- On structured tabular data at this scale (~7K rows), gradient boosted trees outperform neural networks in both accuracy and training speed. XGBoost achieved a higher F1 in 0.52s vs. 3.55s for the NN.
+- On structured tabular data at this scale (~7K rows), gradient boosted trees outperform neural networks in both accuracy and training speed. XGBoost achieved a higher F1 in 0.16s vs. 3.55s for the NN.
 - XGBoost does not require feature normalization — tree splits are invariant to monotonic transformations of feature values.
 - Early stopping removes the need to manually tune `n_estimators` — set it high and let the CV loss decide.
 - The default `max_depth=6` overfit on this dataset. Shallower trees (depth 5) generalized better, confirming that churn is a relatively simple decision boundary.
