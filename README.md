@@ -143,6 +143,8 @@ Each parameter was swept independently on CV F1, holding all others fixed. Test 
 | `colsample_bynode` | 0.5–1.0 | **0.8** | Feature diversity per split (random forest-style) |
 | `learning_rate` | 0.01, 0.02, **0.05**, 0.1, 0.2 | **0.05** | Lower rates need more trees; pairs with early stopping |
 
+**Additional Techniques**
+
 | Technique | Outcome | Notes |
 | :--- | :--- | :--- |
 | Threshold sweep on CV set (0.5 → tuned) | ✅ Improved | Sweeping thresholds 0.20–0.70 on CV F1 instead of using the default 0.5 gained ~0.04 F1 — free improvement, no retraining required |
