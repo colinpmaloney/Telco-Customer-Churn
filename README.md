@@ -1,12 +1,12 @@
 # Telco Churn: Logistic Regression vs. Neural Network vs. XGBoost
 
 ### The Mission
-The goal of this project is to move beyond "black-box" modeling. I compare a hand-built **Logistic Regression** model, a tuned **Neural Network**, and a tuned **XGBoost** classifier to predict customer churn — documenting every design decision and its measured impact.
+The goal of this project is to move beyond "black-box" modeling. I compare a hand-built **Logistic Regression** model, a tuned **Neural Network**, and a tuned **XGBoost** classifier to predict customer churn.
 
-This project spans Courses 1–3 of the [Stanford Machine Learning Specialization](https://www.coursera.org/specializations/machine-learning-introduction) by Andrew Ng — evaluating model complexity against real performance gains on a business problem.
+This project spans Courses 1 and 2 of the [Stanford Machine Learning Specialization](https://www.coursera.org/specializations/machine-learning-introduction) by Andrew Ng — evaluating model complexity against real performance gains on a business problem.
 
 ### Business Context
-Customer churn is a critical metric for service providers. Identifying at-risk customers before they leave allows for targeted retention strategies. This project asks: does the added complexity of a Neural Network produce enough lift in recall to justify deployment over a simpler linear model?
+Customer churn is a critical metric for service providers. Identifying at-risk customers before they leave allows for targeted retention strategies. This project asks: does the added complexity of a Neural Network or boosted tree ensemble produce enough lift to justify deployment over a simpler linear model?
 
 ### The Dataset
 **IBM Telco Customer Churn** — ~7,000 customers, 19 raw features (30 after encoding). Target variable: `Churn` (binary). Class imbalance: ~73% stayed, ~27% churned.
@@ -19,22 +19,22 @@ Customer churn is a critical metric for service providers. Identifying at-risk c
 
 ![Metrics Comparison](Images/Metrics-Comparison.png)
 
-| Metric | Logistic Regression | Neural Network |
-| :--- | :--- | :--- |
-| **Accuracy** | 0.7952 | 0.7866 (val) |
-| **F1-Score** | 0.5472 | 0.6381 |
-| **Cost (J)** | 0.4173 | 0.4670 |
-| **Training Latency** | 1.00s | 4.29s |
+| Metric | Logistic Regression | Neural Network | XGBoost |
+| :--- | :--- | :--- | :--- |
+| **Accuracy** | 0.7952 | 0.7980 (val) | — |
+| **F1-Score** | 0.5472 | 0.6229 | **0.6572** |
+| **Cost (J)** | 0.4173 | 0.4786 | — |
+| **Training Latency** | 1.00s | 3.55s | **0.52s** |
 
-**The Neural Network wins on F1-Score (+0.09)** — the metric that matters most here because it balances precision and recall on imbalanced churn data. Logistic Regression has marginally higher raw accuracy but misses far more churners (112 false negatives vs. 65).
+**XGBoost wins on F1-Score (+0.034 over NN) while training 7× faster.** On structured tabular data, gradient boosted trees consistently outperform neural networks at this data scale — capturing non-linear feature interactions without requiring normalization, architecture search, or careful learning rate tuning.
 
 ### Error & Confidence Breakdown
 
 ![Error Breakdown](Images/Error-Breakdown.png)
 
-The confusion matrices show the key tradeoff clearly: LR is more conservative (fewer false positives, more missed churners), while the NN catches significantly more actual churners at the cost of more false alarms. The confidence histograms show the NN produces a much better-separated distribution — the blue (stayed) and red (churned) curves diverge more cleanly, which is why F1 is higher.
+The confusion matrices show the progression clearly: Logistic Regression misses the most churners (conservative threshold, more false negatives), the Neural Network improves recall at the cost of more false alarms, and XGBoost achieves the best balance — highest F1 with a well-calibrated confidence distribution. The confidence histograms show XGBoost produces the most separated stayed/churned distributions.
 
-### Architecture Sweep
+### Neural Network Architecture Sweep
 
 ![Model Comparison](Images/Model-Comparison.png)
 
@@ -59,7 +59,7 @@ The confusion matrices show the key tradeoff clearly: LR is more conservative (f
 | `IsHighRisk` | High charges + short tenure + no 2yr contract | Composite high-churn-risk flag |
 
 - **Normalization:** Z-score `(x - μ) / σ` for 5 continuous features. Statistics fit on training set only — applied to CV and test sets to prevent leakage.
-- **Split:** 80/10/10 train/cv/test (`random_state=817`). CV set used exclusively for validation during training; test set held out until final evaluation.
+- **Split:** 80/10/10 train/cv/test (`random_state=817`). CV set used exclusively for hyperparameter tuning; test set held out until final evaluation.
 
 ### 2. Model Architectures
 
@@ -81,18 +81,38 @@ Input (30 features)
 - **Early Stopping:** `patience=15`, `restore_best_weights=True` — model weights are restored to the best-validation-loss epoch, not the final epoch.
 - **Class Weights:** Computed via `sklearn.utils.class_weight.compute_class_weight` to address the 73/27 imbalance.
 
+**XGBoost** — gradient boosted tree ensemble tuned via sequential single-parameter sweeps on CV F1:
+
+```
+n_estimators    = 500  (with early stopping)
+learning_rate   = 0.05
+max_depth       = 5
+min_child_weight= 5
+subsample       = 0.8
+colsample_bytree= 0.8
+colsample_bynode= 0.8
+reg_lambda      = 1.5   (L2)
+reg_alpha       = 0.1   (L1)
+gamma           = 0.1
+scale_pos_weight= ~2.7  (inverse class ratio)
+```
+
+- **Early Stopping:** `early_stopping_rounds=50` — training halts when CV loss stops improving, preventing overfitting without manually tuning `n_estimators`.
+- **Threshold Tuning:** Prediction threshold swept on CV set (`0.20 → 0.70`) to maximize F1 — the default 0.5 is suboptimal for imbalanced data.
+- **Feature Importance:** Ranked by `gain` (average loss reduction per split). Top signals: `Contract_Two year`, `InternetService_Fiber optic`, `IsHighRisk`.
+
 ---
 
 ## Tuning Log
 
 ### Hyperparameters
 
-| Parameter | Logistic Regression | Neural Network |
-| :--- | :--- | :--- |
-| **Learning Rate (α)** | 1.0 | 0.001 |
-| **Regularization (λ)** | 0.0001 | 0.001 |
-| **Iterations / Epochs** | 10,000 | 300 (early stopping, patience=15) |
-| **Classification Threshold** | 0.57 | 0.57 |
+| Parameter | Logistic Regression | Neural Network | XGBoost |
+| :--- | :--- | :--- | :--- |
+| **Learning Rate (α)** | 1.0 | 0.001 | 0.05 |
+| **Regularization** | λ=0.0001 (L2) | λ=0.001 (L2) | λ=1.5 (L2), α=0.1 (L1) |
+| **Iterations / Epochs** | 10,000 | 300 (early stopping, patience=15) | 500 (early stopping, rounds=50) |
+| **Classification Threshold** | 0.57 | 0.57 | CV-tuned (~0.62) |
 
 ### Optimization Decisions (Neural Network)
 
@@ -107,6 +127,22 @@ Input (30 features)
 | Threshold tuning (0.5 → 0.57) | ✅ Improved | Reduced false positives (predict churn when customer stayed) |
 | ReduceLROnPlateau | ❌ Reverted | Caused model to overtrain past its best checkpoint |
 | BatchNormalization | ❌ Reverted | Dataset too small for stable batch statistics; compounded over-regularization |
+
+### Optimization Decisions (XGBoost)
+
+Each parameter was swept independently on CV F1, holding all others fixed. Test set was never consulted during tuning.
+
+| Parameter | Values Tested | Winner | Notes |
+| :--- | :--- | :--- | :--- |
+| `reg_lambda` | 0.001, 0.01, 0.02, 0.05, 0.1, 0.5, 1, **1.5** | **1.5** | Stronger L2 reduces variance on small tabular dataset |
+| `reg_alpha` | 0, 0.01, 0.05, **0.1**, 0.5, 1 | **0.1** | Moderate L1 zeroes out low-signal one-hot features |
+| `max_depth` | 3, 4, **5**, 6 | **5** | XGBoost default (6) overfit; churn is a shallow problem |
+| `min_child_weight` | 1, 3, **5**, 10, 20 | **5** | Prevents splits on tiny customer groups |
+| `gamma` | 0, 0.05, **0.1**, 0.2, 0.5, 1, 2 | **0.1** | Minimum loss gate prunes low-value splits |
+| `subsample` | 0.5, 0.6, 0.7, **0.8**, 0.9, 1.0 | **0.8** | Row subsampling for stochastic boosting |
+| `colsample_bytree` | 0.5–1.0 | **0.8** | Feature diversity per tree |
+| `colsample_bynode` | 0.5–1.0 | **0.8** | Feature diversity per split (random forest-style) |
+| `learning_rate` | 0.01, 0.02, **0.05**, 0.1, 0.2 | **0.05** | Lower rates need more trees; pairs with early stopping |
 
 ---
 
@@ -129,9 +165,17 @@ Input (30 features)
 - Accuracy and F1 measure different things. On imbalanced data, a model can improve accuracy by predicting the majority class more aggressively while simultaneously hurting F1. F1 is the honest metric for churn.
 - Threshold tuning is free — adjusting the classification cutoff requires no retraining and directly shifts the precision/recall tradeoff.
 
+**XGBoost / Boosted Tree Ensembles**
+- On structured tabular data at this scale (~7K rows), gradient boosted trees outperform neural networks in both accuracy and training speed. XGBoost achieved a higher F1 in 0.52s vs. 3.55s for the NN.
+- XGBoost does not require feature normalization — tree splits are invariant to monotonic transformations of feature values.
+- Early stopping removes the need to manually tune `n_estimators` — set it high and let the CV loss decide.
+- The default `max_depth=6` overfit on this dataset. Shallower trees (depth 5) generalized better, confirming that churn is a relatively simple decision boundary.
+- Sweeping hyperparameters one at a time on CV F1 (never consulting the test set) is a clean, reproducible tuning protocol that avoids leakage.
+
 **General**
 - Change one variable at a time — otherwise you can't isolate what caused an improvement or regression.
 - The practical accuracy ceiling for this dataset is ~82–84% for any single model. Gains past ~0.78 come from feature engineering, not architecture tuning.
+- Never consult the test set during hyperparameter tuning. The test set exists to report a single honest final number, not to guide decisions.
 
 ---
 
@@ -145,13 +189,13 @@ python3 main.py
 ```
 
 Output: a single interactive window with two navigable pages (`← →` arrow keys):
-- **Page 1** — side-by-side metrics tables for LR and NN
+- **Page 1** — side-by-side metrics tables for NN and XGBoost
 - **Page 2** — confusion matrices and confidence/threshold histograms
 
-To run the full architecture sweep instead:
+To run the full neural network architecture sweep instead:
 ```python
-# In comparisons.py __main__ block, replace:
-comparison.logistic_neural_compare()
+# In main.py, replace:
+comparison.neural_xgb_compare()
 # with:
 comparison.compare_neural_models()
 ```
