@@ -15,14 +15,9 @@ def _find_best_threshold(model, X_cv, y_cv):
 
 
 def create_xgb_model(X_train, y_train, X_cv, y_cv, feature_names=None, jobs=1):
-    pos_class_weight = (len(y_train) - np.sum(y_train)) / np.sum(y_train)
-
     model = XGBClassifier(
         random_state=817,
         learning_rate=0.05,
-
-        # --- Handle Skewed 70/30 Data Set ---
-        scale_pos_weight=pos_class_weight,
 
         # --- Feature subsampling ---
         colsample_bytree=0.8,

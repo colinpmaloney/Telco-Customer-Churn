@@ -94,7 +94,6 @@ colsample_bynode= 0.8
 reg_lambda      = 1.5   (L2)
 reg_alpha       = 0.1   (L1)
 gamma           = 0.1
-scale_pos_weight= ~2.7  (inverse class ratio)
 ```
 
 - **Early Stopping:** `early_stopping_rounds=50` — training halts when CV loss stops improving, preventing overfitting without manually tuning `n_estimators`.
@@ -143,6 +142,13 @@ Each parameter was swept independently on CV F1, holding all others fixed. Test 
 | `colsample_bytree` | 0.5–1.0 | **0.8** | Feature diversity per tree |
 | `colsample_bynode` | 0.5–1.0 | **0.8** | Feature diversity per split (random forest-style) |
 | `learning_rate` | 0.01, 0.02, **0.05**, 0.1, 0.2 | **0.05** | Lower rates need more trees; pairs with early stopping |
+
+| Technique | Outcome | Notes |
+| :--- | :--- | :--- |
+| Threshold sweep on CV set (0.5 → tuned) | ✅ Improved | Sweeping thresholds 0.20–0.70 on CV F1 instead of using the default 0.5 gained ~0.04 F1 — free improvement, no retraining required |
+| Removed `scale_pos_weight` | ✅ Improved | `scale_pos_weight` and threshold tuning both compensate for the 73/27 class imbalance — running both doubles up. Removing `scale_pos_weight` and letting the threshold sweep handle imbalance alone improved CV F1 by +0.006 and dropped training from 198 → 81 trees |
+| `n_estimators` 100 → 500 | ✅ Marginal | Default 100 hit its ceiling (stopped at tree 92/100); 500 stopped at 198 — small F1 gain, negligible cost (+0.26s) |
+| Parallel training (`n_jobs=-1`) | ❌ Reverted | Dataset too small relative to thread-spawning overhead — slower than single-threaded |
 
 ---
 
