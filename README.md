@@ -189,13 +189,13 @@ python3 main.py
 ```
 
 Output: a single interactive window with two navigable pages (`← →` arrow keys):
-- **Page 1** — side-by-side metrics tables for NN and XGBoost
+- **Page 1** — side-by-side metrics tables
 - **Page 2** — confusion matrices and confidence/threshold histograms
 
-To run the full neural network architecture sweep instead:
+Three comparison modes are available in `main.py`:
+
 ```python
-# In main.py, replace:
-comparison.neural_xgb_compare()
-# with:
-comparison.compare_neural_models()
+comparison.neural_xgb_compare()      # Neural Network vs. XGBoost (default)
+comparison.logistic_neural_compare()  # Logistic Regression vs. Neural Network
+comparison.compare_neural_models()    # Full 14-architecture neural network sweep
 ```
