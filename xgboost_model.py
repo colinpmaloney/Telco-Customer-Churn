@@ -14,7 +14,7 @@ def _find_best_threshold(model, X_cv, y_cv):
     return best_thresh, best_f1
 
 
-def create_xgb_model(X_train, y_train, X_cv, y_cv, feature_names=None):
+def create_xgb_model(X_train, y_train, X_cv, y_cv, feature_names=None, jobs=1):
     pos_class_weight = (len(y_train) - np.sum(y_train)) / np.sum(y_train)
 
     model = XGBClassifier(
@@ -41,6 +41,9 @@ def create_xgb_model(X_train, y_train, X_cv, y_cv, feature_names=None):
         # --- Best Fit ---
         n_estimators=500,
         early_stopping_rounds=50,
+
+        # --- Speed ---
+        n_jobs=jobs
     )
 
     model.fit(
