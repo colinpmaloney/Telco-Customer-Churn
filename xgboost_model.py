@@ -34,7 +34,7 @@ def create_xgb_model(X_train, y_train, X_cv, y_cv, feature_names=None):
         # --- Regularization ---
         reg_lambda=1.5,
         reg_alpha=0.1,
-        max_depth=4,
+        max_depth=5,
         gamma=0.1,
         min_child_weight=5,
 
