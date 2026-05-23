@@ -82,12 +82,13 @@ def initialize_data():
         X_cv[col] = (X_cv[col] - train_mean) / train_std
         X_test[col] = (X_test[col] - train_mean) / train_std
 
+    feature_names = list(X_train.columns)
+
     X_train = X_train.to_numpy()
     X_cv = X_cv.to_numpy()
     X_test = X_test.to_numpy()
 
-
     w = np.zeros(X_train.shape[1])
     b = 0
 
-    return (X_train, y_train, X_cv, y_cv, X_test, y_test, w, b)
+    return (X_train, y_train, X_cv, y_cv, X_test, y_test, w, b, feature_names)

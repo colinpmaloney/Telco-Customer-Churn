@@ -33,14 +33,16 @@ def visualize_data_individually(y_test, predictions, model_name, threshold=0.5):
     plt.show()
 
 
-def visualize_data(y_test, log_predictions, nn_predictions,
-                   lr_metrics: dict, nn_metrics: dict,
-                   lr_threshold=0.5, nn_threshold=0.5):
-    log_y_hat = np.where(log_predictions >= lr_threshold, 1, 0)
-    nn_y_hat = np.where(nn_predictions >= nn_threshold, 1, 0)
+def visualize_data(y_test, one_predictions, two_predictions,
+                   one_metrics: dict, two_metrics: dict,
+                   one_title="One", two_title="Two",
+                   one_threshold=0.5, two_threshold=0.5):
+    one_y_hat = np.where(one_predictions >= one_threshold, 1, 0)
+    two_y_hat = np.where(two_predictions >= two_threshold, 1, 0)
 
     fig = plt.figure(figsize=(14, 9))
-    fig.canvas.manager.set_window_title("Telco Churn Rate  [← →] to switch pages")
+    fig.canvas.manager.set_window_title(
+        "Telco Churn Rate  [← →] to switch pages")
 
     page = [0]
 
@@ -49,15 +51,15 @@ def visualize_data(y_test, log_predictions, nn_predictions,
         if idx == 0:
             ax = fig.subplots(1, 2)
             fig.suptitle("Page 1 / 2 — Metrics", fontsize=12, color="#777777")
-            plot_metrics(lr_metrics, "Logistic Regression", ax[0])
-            plot_metrics(nn_metrics, "Neural Network", ax[1])
+            plot_metrics(one_metrics, one_title, ax[0])
+            plot_metrics(two_metrics, two_title, ax[1])
         else:
             ax = fig.subplots(2, 2)
             fig.suptitle("Page 2 / 2 — Charts", fontsize=12, color="#777777")
-            plot_error_confidence(y_test, log_predictions,
-                                  log_y_hat, lr_threshold, "LR", ax, 0)
-            plot_error_confidence(y_test, nn_predictions,
-                                  nn_y_hat, nn_threshold, "NN", ax, 1)
+            plot_error_confidence(y_test, one_predictions,
+                                  one_y_hat, one_threshold, one_title, ax, 0)
+            plot_error_confidence(y_test, two_predictions,
+                                  two_y_hat, two_threshold, two_title, ax, 1)
         fig.tight_layout()
         fig.canvas.draw()
 
