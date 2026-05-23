@@ -3,7 +3,7 @@ from sklearn.utils.class_weight import compute_class_weight
 import tensorflow as tf
 from tensorflow.keras.callbacks import EarlyStopping
 
-from models import models
+from nn_architectures import models
 from constants import NN_ITERS, NN_ALPHA
 
 

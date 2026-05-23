@@ -5,12 +5,12 @@ from sklearn.metrics import accuracy_score, f1_score
 from data_processing import initialize_data
 from logistic_regression import gradient_descent_vectorized, sigmoid, cost_function_vectorized
 from neural_network import create_model
-from decision_tree import create_xgb_model
+from xgboost_model import create_xgb_model
 from tensorflow import nn
 from visualization import visualize_data, compare_models
 
 from constants import LR_THRESHOLD, NN_THRESHOLD, DEV_MODE
-from models import models
+from nn_architectures import models
 
 
 class MachineLearningComparison:

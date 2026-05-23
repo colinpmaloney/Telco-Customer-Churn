@@ -1,9 +1,9 @@
-# Telco Churn: Logistic Regression vs. Neural Network
+# Telco Churn: Logistic Regression vs. Neural Network vs. XGBoost
 
 ### The Mission
-The goal of this project is to move beyond "black-box" modeling. I compare a hand-built **Logistic Regression** model against a tuned **Neural Network** to predict customer churn, documenting every design decision and its measured impact.
+The goal of this project is to move beyond "black-box" modeling. I compare a hand-built **Logistic Regression** model, a tuned **Neural Network**, and a tuned **XGBoost** classifier to predict customer churn — documenting every design decision and its measured impact.
 
-This project spans Courses 1 and 2 of the [Stanford Machine Learning Specialization](https://www.coursera.org/specializations/machine-learning-introduction) by Andrew Ng — evaluating model complexity against real performance gains on a business problem.
+This project spans Courses 1–3 of the [Stanford Machine Learning Specialization](https://www.coursera.org/specializations/machine-learning-introduction) by Andrew Ng — evaluating model complexity against real performance gains on a business problem.
 
 ### Business Context
 Customer churn is a critical metric for service providers. Identifying at-risk customers before they leave allows for targeted retention strategies. This project asks: does the added complexity of a Neural Network produce enough lift in recall to justify deployment over a simpler linear model?
