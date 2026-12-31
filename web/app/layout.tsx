@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Who hangs up? 7,032 telecom customers and the model that spots who leaves",
   description:
-    "An interactive data story about customer churn, with a real XGBoost model running in your browser.",
+    "An interactive dashboard about customer churn, with a real XGBoost model running in your browser.",
 };
 
 export const viewport: Viewport = {

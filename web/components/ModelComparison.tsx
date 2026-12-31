@@ -7,12 +7,15 @@ export default function ModelComparison() {
   const [lr, , xgb] = models;
   return (
     <>
-      <p className="intro">
+      <div className="heading">
+        <h2>The cutoff mattered more than the model</h2>
+        <p>
         Logistic regression scored {lr.f1Fixed.toFixed(2)} with a cutoff picked by hand. Tuning that
         one number on validation data lifted it to {lr.f1.toFixed(2)}, with no retraining. The
         neural network was already near its best and slipped slightly. XGBoost still leads at{" "}
         {xgb.f1.toFixed(2)}, but the ranges overlap.
-      </p>
+        </p>
+      </div>
       <div className="panel">
         <div className="legend">
           <span><i className="hollow" />Untuned cutoff</span>

@@ -1,8 +1,8 @@
 # Who hangs up?
 
-An interactive data story about the IBM Telco churn dataset, built with Next.js and TypeScript.
+An interactive dashboard about the IBM Telco churn dataset, built with Next.js and TypeScript.
 
-- **Scroll story:** 7,032 canvas dots, one per customer, regroup as you scroll.
+- **Who left:** 7,032 canvas dots, one per customer, regroup when you pick a grouping.
 - **Heatmap:** churn by contract and tenure, filtered by internet service.
 - **Simulator:** the trained XGBoost model runs in the browser and scores a customer you build.
 - **Cutoff explorer:** turns model scores into dollars, so you can see which cutoff pays.
@@ -42,6 +42,6 @@ test scores stay honest. Its numbers can shift slightly between machines.
 | `core/model.ts` | Feature engineering and XGBoost inference in TypeScript |
 | `core/evaluation.ts` | Confusion counts and net value at each cutoff |
 | `core/layout.ts` | Packs the dots into discs |
-| `components/` | One file per section of the page |
+| `components/` | The view switcher and the charts in each view |
 
 To deploy on Vercel, import the repo and set the root directory to `web`.

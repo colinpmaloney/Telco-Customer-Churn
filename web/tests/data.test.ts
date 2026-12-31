@@ -40,7 +40,7 @@ describe("evaluation", () => {
 describe("dot layout", () => {
   it("keeps every dot on the canvas, wide or narrow", () => {
     for (const [w, h] of [[800, 600], [360, 420]]) {
-      const { points } = layout(rows, (r) => r.band, 7, w, h, true);
+      const { points } = layout(rows, (r) => r.band, 7, w, h);
       for (let i = 0; i < points.length; i += 2) {
         expect(points[i] >= 0 && points[i] <= w).toBe(true);
         expect(points[i + 1] >= 0 && points[i + 1] <= h).toBe(true);
