@@ -78,6 +78,7 @@ export default function Page() {
           Predicting customer churn with logistic regression written in NumPy, a TensorFlow neural
           network and XGBoost. Data: IBM Telco Customer Churn, a public sample dataset.
         </p>
+        <p>Built by <a href="https://resume-site-peach-eight.vercel.app">Colin Maloney</a></p>
       </footer>
     </>
   );

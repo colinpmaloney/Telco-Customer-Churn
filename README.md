@@ -4,6 +4,8 @@
 
 **[Explore the interactive version](web/)**: a Next.js dashboard where the trained XGBoost model runs in your browser.
 
+Built by [Colin Maloney](https://resume-site-peach-eight.vercel.app).
+
 ### The Mission
 The goal of this project is to move beyond "black-box" modeling. I compare a hand-built **Logistic Regression** model, a tuned **Neural Network**, and a tuned **XGBoost** classifier to predict customer churn.
 
