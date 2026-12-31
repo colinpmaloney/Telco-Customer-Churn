@@ -23,12 +23,11 @@ export function layout(
   groupCount: number,
   width: number,
   height: number,
-  churnersInside: boolean,
 ): Layout {
   const members: number[][] = Array.from({ length: groupCount }, () => []);
   rows.forEach((r, i) => members[groupOf(r)].push(i));
-  if (churnersInside)
-    for (const m of members) m.sort((a, b) => Number(rows[b].churned) - Number(rows[a].churned));
+  // Churners sit in the middle, so the size of the core shows the churn rate.
+  for (const m of members) m.sort((a, b) => Number(rows[b].churned) - Number(rows[a].churned));
 
   // Try every column count and keep the one that allows the largest dots.
   const largest = Math.sqrt(Math.max(...members.map((m) => m.length)));
