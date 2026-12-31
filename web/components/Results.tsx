@@ -92,12 +92,6 @@ export default function Results() {
               {model.name} also flagged {falseAlarms} of the {int(falseAlarms + cleared)} who stayed.
               F1 score: {model.metrics["F1-Score"]}.
             </p>
-            {id === "nn" && (
-              <p className="note">
-                Early stopping for this model watched the same test customers it is scored on. Its
-                results also change a little from run to run.
-              </p>
-            )}
           </div>
         </div>
         <DotField rows={testRows} groups={CELLS} groupOf={groupOf} />

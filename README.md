@@ -13,7 +13,7 @@ This project spans Courses 1 and 2 of the [Stanford Machine Learning Specializat
 Customer churn is a critical metric for service providers. Identifying at-risk customers before they leave allows for targeted retention strategies. This project asks: does the added complexity of a Neural Network or boosted tree ensemble produce enough lift to justify deployment over a simpler linear model?
 
 ### The Dataset
-**IBM Telco Customer Churn** — ~7,000 customers, 19 raw features (30 after encoding). Target variable: `Churn` (binary). Class imbalance: ~73% stayed, ~27% churned.
+**IBM Telco Customer Churn** — ~7,000 customers, 19 raw features (30 after encoding, 35 with engineered features). Target variable: `Churn` (binary). Class imbalance: ~73% stayed, ~27% churned.
 
 ---
 
@@ -23,26 +23,50 @@ Customer churn is a critical metric for service providers. Identifying at-risk c
 
 ![Metrics Comparison](Images/Metrics-Comparison.png)
 
+<!-- metrics:start (written by web/scripts/export_data.py) -->
 | Metric | Logistic Regression | Neural Network | XGBoost |
 | :--- | :--- | :--- | :--- |
-| **Accuracy** | 0.7952 | 0.7980 (val) | — |
-| **F1-Score** | 0.5472 | 0.6229 | **0.6572** |
-| **Cost (J)** | 0.4173 | 0.4786 | — |
-| **Training Latency** | 1.00s | 3.55s | **0.16s** |
+| **F1-Score** (test) | 0.5472 | 0.6326 | **0.6578** |
+| **Accuracy** | 0.7952 (test) | 0.7653 (val) | — |
+| **Cost (J)** | 0.4173 (test) | 0.5188 (val) | — |
+| **Threshold** | 0.57 | 0.57 | 0.33 |
+| **Training Latency** | 1.50s | 20.48s | 0.24s |
 
-**XGBoost wins on F1-Score (+0.034 over NN) while training 22× faster.** On structured tabular data, gradient boosted trees consistently outperform neural networks at this data scale — capturing non-linear feature interactions without requiring normalization, architecture search, or careful learning rate tuning.
+*Recorded with Python 3.13.18, TensorFlow 2.22.1 and XGBoost 3.5.0. Latency depends on the machine.*
+<!-- metrics:end -->
+
+**XGBoost has the highest F1-Score of the three (+0.025 over the NN) and trains in a fraction of the time.** The margin depends on the network, though: the best architecture in the sweep below ties it at 0.658. XGBoost gets there without normalization, architecture search, or careful learning rate tuning.
 
 ### Error & Confidence Breakdown
 
 ![Error Breakdown](Images/Error-Breakdown.png)
 
-The confusion matrices show the progression clearly: Logistic Regression misses the most churners (conservative threshold, more false negatives), the Neural Network improves recall at the cost of more false alarms, and XGBoost achieves the best balance — highest F1 with a well-calibrated confidence distribution. The confidence histograms show XGBoost produces the most separated stayed/churned distributions.
+Logistic Regression misses the most churners: at its 0.57 threshold it catches 87 of 199 and raises 32 false alarms. The Neural Network catches 136 with 95 false alarms. XGBoost catches the most, 149, with 105 false alarms, and has the highest F1. The neural network spreads its probabilities toward 0 and 1, while XGBoost's sit lower, which is why its tuned threshold is 0.33.
 
 ### Neural Network Architecture Sweep
 
 ![Model Comparison](Images/Model-Comparison.png)
 
-14 architectures were evaluated across width, depth, and dropout levels. **The best model — `Churn-128-64-d0.00` (F1: 0.667) — uses no dropout at all**, relying solely on L2 regularization. This makes sense: at ~7K rows, stochastic dropout introduces more noise than benefit. The dropout sweep (0.00 → 0.30) shows a clear inverse relationship — higher dropout consistently hurts performance on this dataset size.
+<!-- sweep:start (written by web/scripts/export_data.py) -->
+| Architecture | F1-Score (test) |
+| :--- | :--- |
+| `Churn-128-64-d0.1` | 0.6578 |
+| `Churn-128-64-d0.20` | 0.6565 |
+| `Churn-128-64-d0.05` | 0.6562 |
+| `Churn-128-64-d0.02` | 0.6534 |
+| `Churn-128-128-d0.05` | 0.6502 |
+| `Churn-128-64-d0.15` | 0.6489 |
+| `Churn-128-64-d0.30` | 0.6485 |
+| `Churn-128-64-32-d0.05` | 0.6459 |
+| `Churn-256-128-64-d0.05` | 0.6444 |
+| `Churn-64-32-d0.05` | 0.6440 |
+| `Churn-128-64-32-d0.02` | 0.6430 |
+| `Churn-256-64-d0.05` | 0.6402 |
+| `Churn-256-128-d0.05` | 0.6384 |
+| `Churn-128-64-d0.00` | 0.6326 |
+<!-- sweep:end -->
+
+14 architectures were evaluated across width, depth, and dropout levels, each trained with the same seed. Scores run from 0.633 to 0.658. The default model, `Churn-128-64-d0.00`, uses no dropout and ranks last here, while `Churn-128-64-d0.1` ranks first. Dropout shows no steady trend, and with one seed per architecture, gaps this small do not settle which network is best.
 
 ---
 
@@ -63,22 +87,22 @@ The confusion matrices show the progression clearly: Logistic Regression misses 
 | `IsHighRisk` | High charges + short tenure + no 2yr contract | Composite high-churn-risk flag |
 
 - **Normalization:** Z-score `(x - μ) / σ` for 5 continuous features. Statistics fit on training set only — applied to CV and test sets to prevent leakage.
-- **Split:** 80/10/10 train/cv/test (`random_state=817`). CV set used exclusively for hyperparameter tuning; test set held out until final evaluation.
+- **Split:** 80/10/10 train/cv/test (`random_state=817`). CV set used for early stopping and hyperparameter tuning; reported F1 scores come from the test set.
 
 ### 2. Model Architectures
 
 **Logistic Regression** — vectorized NumPy implementation with L2 regularization.
 
-**Neural Network** — best architecture from a 14-model sweep:
+**Neural Network** — default architecture, one of the 14 in the sweep:
 
 ```
-Input (30 features)
+Input (35 features)
 ├─ Dense(128, ReLU) + L2(λ=0.001)
 ├─ Dense(64,  ReLU) + L2(λ=0.001)
 └─ Dense(1,   Linear)              ← logits, sigmoid applied post-training
 ```
 
-> No Dropout — on this dataset size, L2 alone is sufficient. Stacking Dropout compounds over-regularization and hurts F1.
+> No Dropout in the default model. It led earlier unseeded sweeps, but not the seeded one above.
 
 - **Loss:** `BinaryCrossentropy(from_logits=True)` — numerically more stable than applying sigmoid inside the layer.
 - **Optimizer:** Adam (α=0.001)
@@ -102,11 +126,13 @@ gamma           = 0.1
 
 - **Early Stopping:** `early_stopping_rounds=50` — training halts when CV loss stops improving, preventing overfitting without manually tuning `n_estimators`.
 - **Threshold Tuning:** Prediction threshold swept on CV set (`0.20 → 0.70`) to maximize F1 — the default 0.5 is suboptimal for imbalanced data.
-- **Feature Importance:** Ranked by `gain` (average loss reduction per split). Top signals: `Contract_Two year`, `InternetService_Fiber optic`, `IsHighRisk`.
+- **Feature Importance:** Ranked by `gain` (average loss reduction per split). Top signals: `IsHighRisk`, `Contract_Two year`, `InternetService_Fiber optic`.
 
 ---
 
 ## Tuning Log
+
+The outcomes below were recorded while tuning, before the neural network had a fixed seed. Current scores are in [Results](#results).
 
 ### Hyperparameters
 
@@ -115,7 +141,7 @@ gamma           = 0.1
 | **Learning Rate (α)** | 1.0 | 0.001 | 0.05 |
 | **Regularization** | λ=0.0001 (L2) | λ=0.001 (L2) | λ=1.5 (L2), α=0.1 (L1) |
 | **Iterations / Epochs** | 10,000 | 300 (early stopping, patience=15) | 500 (early stopping, rounds=50) |
-| **Classification Threshold** | 0.57 | 0.57 | CV-tuned (~0.62) |
+| **Classification Threshold** | 0.57 | 0.57 | CV-tuned (0.33) |
 
 ### Optimization Decisions (Neural Network)
 
@@ -124,7 +150,7 @@ gamma           = 0.1
 | Raised α: 0.0001 → 0.001 | ✅ Improved | Adam's standard default; previous LR was too low to converge in 300 epochs |
 | EarlyStopping (patience=15) | ✅ Improved | Restores best weights; prevents reporting stale last-epoch metrics |
 | L2 Regularization (λ=0.001) | ✅ Improved | Penalizes large weights without stochastic noise |
-| Dropout reduction 0.3 → 0.0 | ✅ Improved | L2 already regularizes; Dropout added noise on a small dataset |
+| Dropout reduction 0.3 → 0.0 | ➖ Inconclusive | Improved in early unseeded runs; not confirmed by the seeded sweep |
 | Feature Engineering | ✅ Improved | +0.01 F1 from service count aggregations and `IsHighRisk` composite flag |
 | Z-Score normalization | ✅ Improved | More stable gradient flow than range normalization |
 | Threshold tuning (0.5 → 0.57) | ✅ Improved | Reduced false positives (predict churn when customer stayed) |
@@ -152,7 +178,7 @@ Each parameter was swept independently on CV F1, holding all others fixed. Test 
 | Technique | Outcome | Notes |
 | :--- | :--- | :--- |
 | Threshold sweep on CV set (0.5 → tuned) | ✅ Improved | Sweeping thresholds 0.20–0.70 on CV F1 instead of using the default 0.5 gained ~0.04 F1 — free improvement, no retraining required |
-| Removed `scale_pos_weight` | ✅ Improved | `scale_pos_weight` and threshold tuning both compensate for the 73/27 class imbalance — running both doubles up. Removing `scale_pos_weight` and letting the threshold sweep handle imbalance alone improved CV F1 by +0.006 and dropped training from 198 → 81 trees |
+| Removed `scale_pos_weight` | ✅ Improved | `scale_pos_weight` and threshold tuning both compensate for the 73/27 class imbalance — running both doubles up. Removing `scale_pos_weight` and letting the threshold sweep handle imbalance alone improved CV F1 by +0.006 and dropped training from 198 → 81 trees (70 in the current run) |
 | `n_estimators` 100 → 500 | ✅ Marginal | Default 100 hit its ceiling (stopped at tree 92/100); 500 stopped at 198 — small F1 gain, negligible cost (+0.26s) |
 | Parallel training (`n_jobs=-1`) | ❌ Reverted | Dataset too small relative to thread-spawning overhead — slower than single-threaded |
 
@@ -172,19 +198,20 @@ Each parameter was swept independently on CV F1, holding all others fixed. Test 
 **Neural Network**
 - A learning rate that is too low (0.0001) fails to converge meaningfully in a bounded epoch budget.
 - `EarlyStopping(restore_best_weights=True)` is essential — without it, you use the final epoch's weights, not the best ones.
-- Dropout and L2 both fight overfitting, but they compound. On a small dataset, running both at non-trivial values causes underfitting. Tune them together.
+- Dropout and L2 both fight overfitting, so tune them together. In the seeded sweep, adding dropout on top of L2 did not hurt.
 - Not every technique helps every model — ReduceLROnPlateau and BatchNormalization both hurt here. Always measure; never assume.
 - Accuracy and F1 measure different things. On imbalanced data, a model can improve accuracy by predicting the majority class more aggressively while simultaneously hurting F1. F1 is the honest metric for churn.
 - Threshold tuning is free — adjusting the classification cutoff requires no retraining and directly shifts the precision/recall tradeoff.
 
 **XGBoost / Boosted Tree Ensembles**
-- On structured tabular data at this scale (~7K rows), gradient boosted trees outperform neural networks in both accuracy and training speed. XGBoost achieved a higher F1 in 0.16s vs. 3.55s for the NN.
+- On structured tabular data at this scale (~7K rows), XGBoost matched or beat every neural network tested, and trained in 0.24s vs. 20.48s for the default NN on the same machine.
 - XGBoost does not require feature normalization — tree splits are invariant to monotonic transformations of feature values.
 - Early stopping removes the need to manually tune `n_estimators` — set it high and let the CV loss decide.
 - The default `max_depth=6` overfit on this dataset. Shallower trees (depth 5) generalized better, confirming that churn is a relatively simple decision boundary.
 - Sweeping hyperparameters one at a time on CV F1 (never consulting the test set) is a clean, reproducible tuning protocol that avoids leakage.
 
 **General**
+- Fix the random seed. Without one, the same network's F1 moved by more than 0.02 between runs, about as much as the whole architecture sweep.
 - Change one variable at a time — otherwise you can't isolate what caused an improvement or regression.
 - The practical accuracy ceiling for this dataset is ~82–84% for any single model. Gains past ~0.78 come from feature engineering, not architecture tuning.
 - Never consult the test set during hyperparameter tuning. The test set exists to report a single honest final number, not to guide decisions.
@@ -200,7 +227,13 @@ pip install -r requirements.txt
 python3 main.py
 ```
 
-Output: a single interactive window with two navigable pages (`← →` arrow keys):
+To regenerate every number, chart and table on this page and in the web app from one run (about 5 minutes):
+
+```bash
+python3 web/scripts/export_data.py
+```
+
+Output of `main.py`: a single interactive window with two navigable pages (`← →` arrow keys):
 - **Page 1** — side-by-side metrics tables
 - **Page 2** — confusion matrices and confidence/threshold histograms
 

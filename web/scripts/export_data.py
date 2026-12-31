@@ -1,12 +1,14 @@
-"""Run the repo's own comparisons and record what they produce, for the web app.
+"""The single source for every published number: one run feeds the app and the README.
 
     python web/scripts/export_data.py
 
-main.py ends by handing its results to visualize_data(). This script calls the same
-comparison methods and records those arguments instead of opening a window, so every
-number in the app is one the original code computed. Nothing is tuned or scored here.
+Runs the comparisons in comparisons.py and records what they pass to visualize_data()
+and compare_models(). From that one run it writes web/data/*.json for the app, the
+charts in Images/ and the results tables in README.md. Nothing is scored here.
 """
 import json
+import platform
+import re
 import sys
 from pathlib import Path
 
@@ -16,15 +18,17 @@ import pandas as pd
 import tensorflow as tf
 
 matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import xgboost  # noqa: E402
+from matplotlib.backend_bases import KeyEvent  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "web"
 sys.path.insert(0, str(ROOT))
 
 import comparisons  # noqa: E402
+import visualization  # noqa: E402
 
-# main.py sets no seed, so the neural network differs a little on every run.
-# Fixing one here only makes this export repeatable.
-SEED = 817
 RAW = ["gender", "SeniorCitizen", "Partner", "Dependents", "tenure", "PhoneService",
        "MultipleLines", "OnlineSecurity", "OnlineBackup", "DeviceProtection",
        "TechSupport", "StreamingTV", "StreamingMovies", "InternetService", "Contract",
@@ -87,31 +91,88 @@ def export_model(model, names, train):
     })
 
 
+def save_charts(pages):
+    """Draw with visualization.py as usual, saving each page instead of showing it."""
+    def save():
+        fig = plt.gcf()
+        for i, name in enumerate(pages):
+            if i:
+                fig.canvas.callbacks.process(
+                    "key_press_event", KeyEvent("key_press_event", fig.canvas, "right"))
+            fig.savefig(ROOT / "Images" / name, dpi=150 if len(pages) > 1 else 110)
+        plt.close(fig)
+    visualization.plt.show = save
+
+
+def table(header, rows):
+    lines = [header, [":---"] * len(header), *rows]
+    return "\n".join("| " + " | ".join(line) + " |" for line in lines)
+
+
+def update_readme(models, sweep, versions):
+    lr, nn, xgb = (m["metrics"] for m in models)
+    best = max(models, key=lambda m: float(m["metrics"]["F1-Score"]))["id"]
+    f1 = [f"**{m['metrics']['F1-Score']}**" if m["id"] == best else m["metrics"]["F1-Score"]
+          for m in models]
+    metrics = table(["Metric", "Logistic Regression", "Neural Network", "XGBoost"], [
+        ["**F1-Score** (test)", *f1],
+        ["**Accuracy**", f"{lr['Accuracy']} (test)", f"{nn['Val Accuracy']} (val)", "—"],
+        ["**Cost (J)**", f"{lr['Cost (J)']} (test)", f"{nn['Val Cost (J)']} (val)", "—"],
+        ["**Threshold**", *(f"{m['threshold']:.2f}" for m in models)],
+        ["**Training Latency**", lr["Latency"], nn["Latency"], xgb["Latency"]],
+    ])
+    metrics += f"\n\n*Recorded with {versions}. Latency depends on the machine.*"
+    blocks = {"metrics": metrics,
+              "sweep": table(["Architecture", "F1-Score (test)"],
+                             [[f"`{m['name']}`", f"{m['f1']:.4f}"] for m in sweep])}
+
+    path = ROOT / "README.md"
+    text = path.read_text()
+    for name, block in blocks.items():
+        text, found = re.subn(rf"(<!-- {name}:start.*?-->\n).*?(\n<!-- {name}:end -->)",
+                              lambda m: m[1] + block + m[2], text, flags=re.S)
+        assert found == 1, f"README.md is missing its {name} markers"
+    path.write_text(text)
+    print("updated README.md")
+
+
 def main():
-    shown, trained = {}, {}
-    original = comparisons.create_xgb_model
+    shown, trained, sweep = {}, {}, []
+    train_xgb, draw, draw_sweep = (
+        comparisons.create_xgb_model, visualization.visualize_data, visualization.compare_models)
 
     def record_xgb(*args, **kwargs):
-        trained["xgb"] = original(*args, **kwargs)
+        trained["xgb"] = train_xgb(*args, **kwargs)
         return trained["xgb"]
 
+    def record_and_draw(y, **kw):
+        shown.update(kw)
+        save_charts(["Metrics-Comparison.png", "Error-Breakdown.png"])
+        draw(y, **kw)
+
+    def record_sweep(models, scores):
+        sweep.extend({"name": m.name, "f1": round(float(s), 4)} for m, s in zip(models, scores))
+        save_charts(["Model-Comparison.png"])
+        draw_sweep(models, scores)
+
     comparisons.create_xgb_model = record_xgb
-    comparisons.visualize_data = lambda y, *preds, **kw: shown.update(
-        y=y, one=preds[0] if preds else kw["one_predictions"],
-        two=preds[1] if preds else kw["two_predictions"], **kw)
+    comparison = comparisons.MachineLearningComparison()
 
     # main.py's default comparison: neural network vs. XGBoost.
-    tf.keras.utils.set_random_seed(SEED)
-    comparison = comparisons.MachineLearningComparison()
+    comparisons.visualize_data = record_and_draw
     comparison.neural_xgb_compare()
-    nn = result("nn", "Neural Network", shown["one"], shown["one_threshold"], shown["one_metrics"])
-    xgb = result("xgb", "XGBoost", shown["two"], shown["two_threshold"], shown["two_metrics"])
+    nn = result("nn", "Neural Network", shown["one_predictions"], shown["one_threshold"], shown["one_metrics"])
+    xgb = result("xgb", "XGBoost", shown["two_predictions"], shown["two_threshold"], shown["two_metrics"])
 
-    # The logistic regression half of the other comparison. Its closing call to
-    # visualize_data() uses argument names that function no longer has; recording
-    # the arguments sidesteps that.
+    # Logistic regression comes from the other comparison. Only record this one:
+    # it passes argument names that visualize_data() does not accept.
+    comparisons.visualize_data = lambda y, one, two, **kw: shown.update(lr=one, **kw)
     comparison.logistic_neural_compare()
-    lr = result("lr", "Logistic Regression", shown["one"], shown["lr_threshold"], shown["lr_metrics"])
+    lr = result("lr", "Logistic Regression", shown["lr"], shown["lr_threshold"], shown["lr_metrics"])
+
+    comparisons.compare_models = record_sweep
+    comparison.compare_neural_models()
+    sweep.sort(key=lambda m: -m["f1"])
 
     raw = load_raw()
     test = raw[raw["split"] == 2]
@@ -124,7 +185,10 @@ def main():
         "internet": "".join(str(["No", "DSL", "Fiber optic"].index(c)) for c in raw["InternetService"]),
         "tenure": raw["tenure"].tolist(), "monthly": raw["MonthlyCharges"].tolist(),
     })
-    write(WEB / "data" / "results.json", {"models": [lr, nn, xgb]})
+    versions = (f"Python {platform.python_version()}, TensorFlow {tf.__version__} "
+                f"and XGBoost {xgboost.__version__}")
+    write(WEB / "data" / "results.json", {"models": [lr, nn, xgb], "sweep": sweep})
+    update_readme([lr, nn, xgb], sweep, versions)
     write(WEB / "data" / "test-customers.json", {"columns": RAW, "rows": test[RAW].values.tolist()})
     export_model(trained["xgb"], comparison.feature_names, raw[raw["split"] == 0])
 

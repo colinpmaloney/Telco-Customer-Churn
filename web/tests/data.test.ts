@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { rows, testRows } from "@/core/customers";
 import { layout } from "@/core/layout";
-import { confusion, histogram, models } from "@/core/results";
+import { confusion, histogram, models, sweep } from "@/core/results";
 
 describe("data", () => {
   it("covers the cleaned dataset and its 80/10/10 split", () => {
@@ -18,9 +19,20 @@ describe("results", () => {
       expect(((2 * caught) / (2 * caught + missed + falseAlarms)).toFixed(4)).toBe(m.metrics["F1-Score"]);
     }
   });
-  it("matches the logistic regression figures in the README", () => {
-    const lr = models.find((m) => m.id === "lr")!;
-    expect(lr.metrics).toMatchObject({ Accuracy: "0.7952", "F1-Score": "0.5472", "Cost (J)": "0.4173" });
+  it("shows one score for the network that appears in both charts", () => {
+    const nn = models.find((m) => m.id === "nn")!;
+    expect(sweep).toHaveLength(14);
+    expect(sweep.find((s) => s.id === nn.metrics.Model)!.f1.toFixed(4)).toBe(nn.metrics["F1-Score"]);
+  });
+  it("agrees with the tables in the README", () => {
+    const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+    const row = (label: string) => readme.split("\n").find((l) => l.startsWith(`| ${label}`))!;
+    for (const m of models) {
+      expect(row("**F1-Score**")).toContain(m.metrics["F1-Score"]);
+      expect(row("**Training Latency**")).toContain(m.metrics.Latency);
+      expect(row("**Threshold**")).toContain(m.threshold.toFixed(2));
+    }
+    for (const s of sweep) expect(row(`\`${s.id}\``)).toContain(s.f1.toFixed(4));
   });
   it("puts every customer in the histogram", () => {
     for (const m of models) {

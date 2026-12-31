@@ -7,9 +7,9 @@ An interactive dashboard about the IBM Telco churn dataset, built with Next.js a
 - **Try it:** the trained XGBoost model runs in the browser on real or edited customers.
 - **Data:** the churn imbalance, the 80/10/10 split and the engineered features.
 
-Every number comes from the Python in this repo. `scripts/export_data.py` runs
-`comparisons.py` unchanged and records what it passes to `visualize_data()`. Training times and the
-14-network sweep are copied from the main README and its chart.
+Every number comes from one run of `scripts/export_data.py`. It runs the Python in this repo, records
+the results, and writes them to `data/`, to the charts in `Images/` and to the tables in the main
+README.
 
 ## Run it
 
@@ -33,14 +33,13 @@ python web/scripts/export_data.py
 
 If TensorFlow fails to import, install `numpy<2.4`.
 
-The neural network has no fixed seed in `main.py`, so its score varies by run. The export sets one
-so its own output is repeatable.
+Scores repeat exactly on the same machine and library versions. Training times do not.
 
 ## How it fits together
 
 | Path | What it does |
 | :--- | :--- |
-| `scripts/export_data.py` | Runs the comparisons and writes `data/*.json` |
+| `scripts/export_data.py` | Runs the comparisons and writes `data/`, `Images/` and the README tables |
 | `core/model.ts` | Feature engineering and XGBoost inference in TypeScript |
 | `core/results.ts` | Confusion counts and score histograms |
 | `core/layout.ts` | Packs the dots into discs |

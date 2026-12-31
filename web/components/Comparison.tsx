@@ -1,5 +1,5 @@
 import { IMPORTANCE } from "@/core/model";
-import { README_TIMES, SWEEP, models } from "@/core/results";
+import { models, sweep, type Model } from "@/core/results";
 
 const LABELS: Record<string, string> = {
   IsHighRisk: "High risk flag (engineered)",
@@ -32,11 +32,17 @@ const f1 = (v: number) => v.toFixed(3);
 export default function Comparison() {
   const scores = models.map((m) => ({ name: m.name, value: Number(m.metrics["F1-Score"]) }));
   const winner = scores.reduce((a, b) => (b.value > a.value ? b : a));
+  const nn = models.find((m) => m.id === "nn")!;
+  const seconds = (m: Model) => parseFloat(m.metrics.Latency!);
+  const fastest = models.reduce((a, b) => (seconds(b) < seconds(a) ? b : a));
   return (
     <>
       <div className="heading">
-        <h2>{winner.name} has the best F1 score</h2>
-        <p>All three models scored on the same 703 test customers. It is also the fastest to train.</p>
+        <h2>{winner.name} has the best F1 score of the three</h2>
+        <p>All three models scored on the same 703 test customers.
+          {fastest.name === winner.name && " It is also the fastest to train."} The best of the 14
+          networks below reaches {f1(sweep[0].f1)}.
+        </p>
       </div>
       <div className="panel">
         <Bars items={scores} format={f1} />
@@ -51,7 +57,7 @@ export default function Comparison() {
                   <td>{m.metrics.Accuracy ?? (m.metrics["Val Accuracy"] ? `${m.metrics["Val Accuracy"]} (val)` : "–")}</td>
                   <td>{m.metrics["Cost (J)"] ?? (m.metrics["Val Cost (J)"] ? `${m.metrics["Val Cost (J)"]} (val)` : "–")}</td>
                   <td>{m.threshold.toFixed(2)}</td>
-                  <td>{README_TIMES[m.id]}</td>
+                  <td>{m.metrics.Latency}</td>
                 </tr>
               ))}
             </tbody>
@@ -59,8 +65,8 @@ export default function Comparison() {
         </div>
         <p className="note">
           Thresholds are fixed at 0.57 for logistic regression and the neural network. XGBoost&apos;s
-          is swept on the validation set. The neural network&apos;s early stopping watched the test
-          customers. Training times are the ones recorded in the project README.
+          is swept on the validation set. Figures marked (val) are from the validation set. Training
+          times were all measured in the same run and depend on the machine.
         </p>
       </div>
 
@@ -75,9 +81,9 @@ export default function Comparison() {
         <div className="panel">
           <div>
             <h3>14 neural networks compared</h3>
-            <p className="note">F1 score by layer sizes and dropout, from the README&apos;s sweep</p>
+            <p className="note">F1 score by layer sizes and dropout. The main comparison uses {sweep.find((s) => s.id === nn.metrics.Model)!.name}.</p>
           </div>
-          <Bars items={SWEEP.map((s) => ({ name: s.name, value: s.f1 }))} format={f1} />
+          <Bars items={sweep.map((s) => ({ name: s.name, value: s.f1 }))} format={f1} />
         </div>
       </div>
     </>

@@ -4,7 +4,7 @@ import tensorflow as tf
 from tensorflow.keras.callbacks import EarlyStopping
 
 from nn_architectures import models
-from constants import NN_ITERS, NN_ALPHA
+from constants import NN_ITERS, NN_ALPHA, SEED
 
 
 early_stop = EarlyStopping(
@@ -17,6 +17,11 @@ early_stop = EarlyStopping(
 def create_model(X_cv, y_cv, X_train, y_train, epochs=NN_ITERS, alpha=NN_ALPHA, model=None):
     if model is None:
         model = models[10]
+
+    # Seed, then rebuild with fresh weights, so a model scores the same on every
+    # run and wherever it falls in a comparison.
+    tf.keras.utils.set_random_seed(SEED)
+    model = tf.keras.models.clone_model(model)
 
     model.compile(
         loss=tf.keras.losses.BinaryCrossentropy(from_logits=True),

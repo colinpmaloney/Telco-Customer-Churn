@@ -55,7 +55,7 @@ class MachineLearningComparison:
         # --- Neural Network ---
         nn_start = time.time()
         model, history = create_model(
-            self.X_set, self.y_set, self.X_train, self.y_train)
+            self.X_cv, self.y_cv, self.X_train, self.y_train)
         nn_latency = time.time() - nn_start
 
         best_epoch = int(np.argmin(history.history["val_loss"]))
@@ -96,7 +96,7 @@ class MachineLearningComparison:
         # --- Neural Network ---
         nn_start = time.time()
         model, history = create_model(
-            self.X_set, self.y_set, self.X_train, self.y_train)
+            self.X_cv, self.y_cv, self.X_train, self.y_train)
         nn_latency = time.time() - nn_start
 
         best_epoch = int(np.argmin(history.history["val_loss"]))
