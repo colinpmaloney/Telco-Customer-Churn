@@ -27,26 +27,26 @@ Customer churn is a critical metric for service providers. Identifying at-risk c
 
 | Metric | Logistic Regression | Neural Network | XGBoost |
 | :--- | :--- | :--- | :--- |
-| **Accuracy** | 0.7952 | 0.7923 (val) | — |
-| **F1-Score** | 0.5472 | 0.6233 | **0.6576** |
-| **Cost (J)** | 0.4173 | 0.4660 (val) | — |
-| **Training Latency** | 0.76s | 4.83s | **0.11s** |
+| **Accuracy** | 0.7952 | 0.7852 (val) | — |
+| **F1-Score** | 0.5472 | 0.6300 | **0.6576** |
+| **Cost (J)** | 0.4173 | 0.4679 (val) | — |
+| **Training Latency** | 0.75s | 5.67s | **0.10s** |
 
-Measured on an Apple M1 Pro. Times are medians: 5 runs for Logistic Regression and XGBoost, 10 for the Neural Network. The Neural Network has no fixed seed, so its scores are medians too. Its F1 ranged from 0.587 to 0.642 and its training time from 3.78s to 5.88s. The screenshots show a single run.
+These numbers, the two screenshots and the [interactive version](web/) all come from one saved run on an Apple M1 Pro, stored in [`web/data/results.json`](web/data/results.json). The Neural Network has no fixed seed, so its scores and training time vary. It was trained 11 times and the run with the median F1 was kept (range 0.615 to 0.659).
 
-**XGBoost wins on F1-Score (+0.034 over NN) while training about 44× faster.** On structured tabular data, gradient boosted trees consistently outperform neural networks at this data scale — capturing non-linear feature interactions without requiring normalization, architecture search, or careful learning rate tuning.
+**XGBoost wins on F1-Score (+0.028 over NN) while training about 57× faster.** On structured tabular data, gradient boosted trees consistently outperform neural networks at this data scale — capturing non-linear feature interactions without requiring normalization, architecture search, or careful learning rate tuning.
 
 ### Error & Confidence Breakdown
 
 ![Error Breakdown](Images/Error-Breakdown.png)
 
-The confusion matrices show the progression clearly: Logistic Regression misses the most churners (conservative threshold, more false negatives), the Neural Network improves recall at the cost of more false alarms, and XGBoost achieves the best balance — highest F1 with a well-calibrated confidence distribution. The confidence histograms show XGBoost produces the most separated stayed/churned distributions.
+The confusion matrices show the progression clearly: Logistic Regression misses the most churners (conservative threshold, more false negatives), the Neural Network improves recall at the cost of more false alarms, and XGBoost achieves the best balance — highest F1 with a well-calibrated confidence distribution. The confidence histograms show how each model scored the two groups and where its threshold falls.
 
 ### Neural Network Architecture Sweep
 
 ![Model Comparison](Images/Model-Comparison.png)
 
-14 architectures were evaluated across width, depth, and dropout levels. The chart shows each one's median F1 over 12 repeat sweeps. **No architecture is a clear winner:** the medians span only 0.634 to 0.643, while a single architecture moves by 0.02 to 0.05 between sweeps. Nine of the 14 came first in at least one sweep, and the best single score was 0.656. Dropout from 0.00 to 0.30 shows no consistent effect either. The project uses `Churn-128-64-d0.00` (median F1: 0.641) because it is simple and scores as well as the rest.
+14 architectures were evaluated across width, depth, and dropout levels. The chart shows each one's median F1 over 12 repeat sweeps. **No architecture is a clear winner:** the medians span only 0.634 to 0.643, while a single architecture moves by 0.02 to 0.05 between sweeps. Nine of the 14 came first in at least one sweep, and the best single score was 0.656. Dropout from 0.00 to 0.30 shows no consistent effect either. The project uses `Churn-128-64-d0.00` (median F1: 0.641) because it is simple and scores as well as the rest. The sweep is a separate test that stops training on the validation set, so that figure differs from the 0.6300 in the results table.
 
 > **Known limitation:** the sweep shares one `EarlyStopping` object, and Keras does not reset its best loss between models. Most networks after the first therefore stop after 15 epochs and go back to their first-epoch weights. Repeating the 12 sweeps with a fresh object per model gave medians of 0.621 to 0.641, again with no clear winner.
 
@@ -159,7 +159,7 @@ Each parameter was swept independently on CV F1, holding all others fixed. Test 
 | :--- | :--- | :--- |
 | Threshold sweep on CV set (0.5 → tuned) | ✅ Improved | Sweeping thresholds 0.20–0.70 on CV F1 instead of using the default 0.5 gained ~0.04 F1 — free improvement, no retraining required |
 | Removed `scale_pos_weight` | ✅ Improved | `scale_pos_weight` and threshold tuning both compensate for the 73/27 class imbalance — running both doubles up. Removing `scale_pos_weight` and letting the threshold sweep handle imbalance alone improved CV F1 by +0.006 and dropped training from 198 → 81 trees |
-| `n_estimators` 100 → 500 | ✅ Marginal | Default 100 hit its ceiling (stopped at tree 92/100); 500 stopped at 198 — small F1 gain, negligible cost (+0.26s) |
+| `n_estimators` 100 → 500 | ✅ Marginal | Default 100 hit its ceiling (stopped at tree 92/100); 500 stopped at 198 — small F1 gain, negligible cost |
 | Parallel training (`n_jobs=-1`) | ❌ Reverted | Dataset too small relative to thread-spawning overhead — slower than single-threaded |
 
 ---
@@ -185,7 +185,7 @@ Each parameter was swept independently on CV F1, holding all others fixed. Test 
 - Threshold tuning is free — adjusting the classification cutoff requires no retraining and directly shifts the precision/recall tradeoff.
 
 **XGBoost / Boosted Tree Ensembles**
-- On structured tabular data at this scale (~7K rows), gradient boosted trees outperform neural networks in both F1 and training speed. XGBoost achieved a higher F1 in 0.11s vs. 4.83s for the NN.
+- On structured tabular data at this scale (~7K rows), gradient boosted trees outperform neural networks in both F1 and training speed. XGBoost achieved a higher F1 in 0.10s vs. 5.67s for the NN.
 - XGBoost does not require feature normalization — tree splits are invariant to monotonic transformations of feature values.
 - Early stopping removes the need to manually tune `n_estimators` — set it high and let the CV loss decide.
 - The default `max_depth=6` overfit on this dataset. Shallower trees (depth 5) generalized better, confirming that churn is a relatively simple decision boundary.

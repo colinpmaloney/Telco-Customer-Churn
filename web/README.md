@@ -8,8 +8,9 @@ An interactive dashboard about the IBM Telco churn dataset, built with Next.js a
 - **Data:** the churn imbalance, the 80/10/10 split and the engineered features.
 
 Every number comes from the Python in this repo. `scripts/export_data.py` runs
-`comparisons.py` unchanged and records what it passes to `visualize_data()`. Training times and the
-14-network sweep are copied from the main README and its chart.
+`comparisons.py` unchanged and records what it passes to `visualize_data()`. The
+14-network sweep is copied from the main README's chart. The README's results table and screenshots
+use the same saved run as `data/results.json`, and a test checks that the table matches it.
 
 ## Run it
 
