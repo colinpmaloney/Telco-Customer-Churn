@@ -20,7 +20,7 @@ const VIEWS = [
   {
     label: "Train, validation, test",
     title: "Split 80/10/10",
-    body: `The models learn from ${int(sizes[0])} customers. ${int(sizes[1])} more guide tuning, and the last ${int(sizes[2])} are kept for the final score.`,
+    body: `The models learn from ${int(sizes[0])} customers. ${int(sizes[1])} more guide tuning, and the last ${int(sizes[2])} give the final score. The neural network's early stopping also watches those last customers.`,
     groups: ["Train", "Validation", "Test"],
     groupOf: (i: number) => rows[i].split,
   },

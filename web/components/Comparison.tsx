@@ -1,5 +1,5 @@
 import { IMPORTANCE } from "@/core/model";
-import { README_TIMES, SWEEP, models } from "@/core/results";
+import { SWEEP, models } from "@/core/results";
 
 const LABELS: Record<string, string> = {
   IsHighRisk: "High risk flag (engineered)",
@@ -51,7 +51,7 @@ export default function Comparison() {
                   <td>{m.metrics.Accuracy ?? (m.metrics["Val Accuracy"] ? `${m.metrics["Val Accuracy"]} (val)` : "–")}</td>
                   <td>{m.metrics["Cost (J)"] ?? (m.metrics["Val Cost (J)"] ? `${m.metrics["Val Cost (J)"]} (val)` : "–")}</td>
                   <td>{m.threshold.toFixed(2)}</td>
-                  <td>{README_TIMES[m.id]}</td>
+                  <td>{m.metrics.Latency}</td>
                 </tr>
               ))}
             </tbody>
@@ -60,8 +60,8 @@ export default function Comparison() {
         <p className="note">
           Thresholds are fixed at 0.57 for logistic regression and the neural network. XGBoost&apos;s
           is swept on the validation set. The neural network&apos;s early stopping watched the test
-          customers, and its scores here are the median run of 11. Training times are the medians
-          recorded in the project README, whose network scores come from a separate set of runs.
+          customers, and it is shown as the run with the median F1 out of 11. Training times were
+          measured on an Apple M1 Pro.
         </p>
       </div>
 
@@ -76,7 +76,7 @@ export default function Comparison() {
         <div className="panel">
           <div>
             <h3>14 neural networks compared</h3>
-            <p className="note">F1 score by layer sizes and dropout, median of 12 sweeps. The gaps are smaller than the run-to-run variation, so there is no clear winner.</p>
+            <p className="note">F1 score by layer sizes and dropout, median of 12 sweeps, tested separately from the table above. The gaps are smaller than the run-to-run variation, so there is no clear winner.</p>
           </div>
           <Bars items={SWEEP.map((s) => ({ name: s.name, value: s.f1 }))} format={f1} />
         </div>

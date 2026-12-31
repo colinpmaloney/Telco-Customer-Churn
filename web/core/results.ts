@@ -38,8 +38,7 @@ export function histogram(m: Model): { left: number; stayed: number }[] {
   return bins;
 }
 
-/** Published in the repo: training times from README.md, median F1 of 12 sweeps from Images/Model-Comparison.png. */
-export const README_TIMES: Record<ModelId, string> = { lr: "0.76s", nn: "4.83s", xgb: "0.11s" };
+/** Median F1 of 12 sweeps, the same figures as Images/Model-Comparison.png in the repo. */
 export const SWEEP: { name: string; f1: number }[] = [
   { name: "128-64-32, dropout 0.02", f1: 0.643 },
   { name: "256-64, dropout 0.05", f1: 0.641 },

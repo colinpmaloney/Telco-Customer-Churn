@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { rows, testRows } from "@/core/customers";
 import { layout } from "@/core/layout";
@@ -18,9 +19,17 @@ describe("results", () => {
       expect(((2 * caught) / (2 * caught + missed + falseAlarms)).toFixed(4)).toBe(m.metrics["F1-Score"]);
     }
   });
-  it("matches the logistic regression figures in the README", () => {
-    const lr = models.find((m) => m.id === "lr")!;
-    expect(lr.metrics).toMatchObject({ Accuracy: "0.7952", "F1-Score": "0.5472", "Cost (J)": "0.4173" });
+  it("matches the results table in the README", () => {
+    const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+    const row = (name: string) =>
+      readme.split("\n").find((l) => l.startsWith(`| **${name}** |`))!
+        .split("|").slice(2, 5).map((c) => c.replace(/\*\*|\(val\)/g, "").trim());
+    const published = (...keys: string[]) =>
+      models.map((m) => keys.map((k) => m.metrics[k]).find(Boolean) ?? "—");
+    expect(row("Accuracy")).toEqual(published("Accuracy", "Val Accuracy"));
+    expect(row("F1-Score")).toEqual(published("F1-Score"));
+    expect(row("Cost (J)")).toEqual(published("Cost (J)", "Val Cost (J)"));
+    expect(row("Training Latency")).toEqual(published("Latency"));
   });
   it("puts every customer in the histogram", () => {
     for (const m of models) {
