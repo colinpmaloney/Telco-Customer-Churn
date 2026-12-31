@@ -39,7 +39,7 @@ export function histogram(m: Model): { left: number; stayed: number }[] {
 }
 
 /** Published in the repo: training times from README.md, F1 from Images/Model-Comparison.png. */
-export const README_TIMES: Record<ModelId, string> = { lr: "1.00s", nn: "3.55s", xgb: "0.16s" };
+export const README_TIMES: Record<ModelId, string> = { lr: "0.76s", nn: "4.83s", xgb: "0.11s" };
 export const SWEEP: { name: string; f1: number }[] = [
   { name: "128-64, no dropout", f1: 0.667 },
   { name: "128-64-32, dropout 0.05", f1: 0.661 },

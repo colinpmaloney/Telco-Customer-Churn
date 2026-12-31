@@ -88,9 +88,15 @@ class MachineLearningComparison:
         print(f"  Latency:           {nn_latency:.2f}s")
         print("====================================================\n")
 
-        visualize_data(self.y_set, log_predictions, nn_predictions_p,
-                       lr_metrics=lr_metrics, nn_metrics=nn_metrics,
-                       lr_threshold=LR_THRESHOLD, nn_threshold=NN_THRESHOLD)
+        visualize_data(self.y_set,
+                       one_predictions=log_predictions,
+                       two_predictions=nn_predictions_p,
+                       one_metrics=lr_metrics, two_metrics=nn_metrics,
+                       one_title="Logistic Regression",
+                       two_title="Neural Network",
+                       one_threshold=LR_THRESHOLD,
+                       two_threshold=NN_THRESHOLD,
+                       )
 
     def neural_xgb_compare(self):
         # --- Neural Network ---
