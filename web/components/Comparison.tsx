@@ -60,7 +60,8 @@ export default function Comparison() {
         <p className="note">
           Thresholds are fixed at 0.57 for logistic regression and the neural network. XGBoost&apos;s
           is swept on the validation set. The neural network&apos;s early stopping watched the test
-          customers. Training times are the ones recorded in the project README.
+          customers, and its scores here are the median run of 11. Training times are the medians
+          recorded in the project README, whose network scores come from a separate set of runs.
         </p>
       </div>
 
@@ -75,7 +76,7 @@ export default function Comparison() {
         <div className="panel">
           <div>
             <h3>14 neural networks compared</h3>
-            <p className="note">F1 score by layer sizes and dropout, from the README&apos;s sweep</p>
+            <p className="note">F1 score by layer sizes and dropout, median of 12 sweeps. The gaps are smaller than the run-to-run variation, so there is no clear winner.</p>
           </div>
           <Bars items={SWEEP.map((s) => ({ name: s.name, value: s.f1 }))} format={f1} />
         </div>

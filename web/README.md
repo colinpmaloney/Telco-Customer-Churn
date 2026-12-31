@@ -33,8 +33,9 @@ python web/scripts/export_data.py
 
 If TensorFlow fails to import, install `numpy<2.4`.
 
-The neural network has no fixed seed in `main.py`, so its score varies by run. The export sets one
-so its own output is repeatable.
+The neural network has no fixed seed in `main.py`, so its score varies by run. The export trains it
+11 times and keeps the run with the median F1 score, so the network's figures change a little each
+time you refresh the data.
 
 ## How it fits together
 

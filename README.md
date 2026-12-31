@@ -46,7 +46,9 @@ The confusion matrices show the progression clearly: Logistic Regression misses 
 
 ![Model Comparison](Images/Model-Comparison.png)
 
-14 architectures were evaluated across width, depth, and dropout levels. **The best model — `Churn-128-64-d0.00` (F1: 0.667) — uses no dropout at all**, relying solely on L2 regularization. This makes sense: at ~7K rows, stochastic dropout introduces more noise than benefit. The dropout sweep (0.00 → 0.30) shows a clear inverse relationship — higher dropout consistently hurts performance on this dataset size.
+14 architectures were evaluated across width, depth, and dropout levels. The chart shows each one's median F1 over 12 repeat sweeps. **No architecture is a clear winner:** the medians span only 0.634 to 0.643, while a single architecture moves by 0.02 to 0.05 between sweeps. Nine of the 14 came first in at least one sweep, and the best single score was 0.656. Dropout from 0.00 to 0.30 shows no consistent effect either. The project uses `Churn-128-64-d0.00` (median F1: 0.641) because it is simple and scores as well as the rest.
+
+> **Known limitation:** the sweep shares one `EarlyStopping` object, and Keras does not reset its best loss between models. Most networks after the first therefore stop after 15 epochs and go back to their first-epoch weights. Repeating the 12 sweeps with a fresh object per model gave medians of 0.621 to 0.641, again with no clear winner.
 
 ---
 
@@ -73,7 +75,7 @@ The confusion matrices show the progression clearly: Logistic Regression misses 
 
 **Logistic Regression** — vectorized NumPy implementation with L2 regularization.
 
-**Neural Network** — best architecture from a 14-model sweep:
+**Neural Network** — one of 14 architectures compared in the sweep, which found no clear winner:
 
 ```
 Input (35 features)
@@ -82,7 +84,7 @@ Input (35 features)
 └─ Dense(1,   Linear)              ← logits, sigmoid applied post-training
 ```
 
-> No Dropout — on this dataset size, L2 alone is sufficient. Stacking Dropout compounds over-regularization and hurts F1.
+> No Dropout — L2 alone is sufficient here. Adding Dropout made no consistent difference to F1.
 
 - **Loss:** `BinaryCrossentropy(from_logits=True)` — numerically more stable than applying sigmoid inside the layer.
 - **Optimizer:** Adam (α=0.001)
@@ -128,7 +130,7 @@ gamma           = 0.1
 | Raised α: 0.0001 → 0.001 | ✅ Improved | Adam's standard default; previous LR was too low to converge in 300 epochs |
 | EarlyStopping (patience=15) | ✅ Improved | Restores best weights; prevents reporting stale last-epoch metrics |
 | L2 Regularization (λ=0.001) | ✅ Improved | Penalizes large weights without stochastic noise |
-| Dropout reduction 0.3 → 0.0 | ✅ Improved | L2 already regularizes; Dropout added noise on a small dataset |
+| Dropout reduction 0.3 → 0.0 | ➖ No clear effect | Within run-to-run noise over 12 sweeps; kept at 0.0 for simplicity |
 | Feature Engineering | ✅ Improved | +0.01 F1 from service count aggregations and `IsHighRisk` composite flag |
 | Z-Score normalization | ✅ Improved | More stable gradient flow than range normalization |
 | Threshold tuning (0.5 → 0.57) | ✅ Improved | Reduced false positives (predict churn when customer stayed) |
@@ -176,7 +178,8 @@ Each parameter was swept independently on CV F1, holding all others fixed. Test 
 **Neural Network**
 - A learning rate that is too low (0.0001) fails to converge meaningfully in a bounded epoch budget.
 - `EarlyStopping(restore_best_weights=True)` is essential — without it, you use the final epoch's weights, not the best ones.
-- Dropout and L2 both fight overfitting, but they compound. On a small dataset, running both at non-trivial values causes underfitting. Tune them together.
+- Dropout and L2 both fight overfitting. With L2 already in place, Dropout from 0.00 to 0.30 made no consistent difference here.
+- One training run is not enough to rank similar networks. Repeat the runs and compare medians.
 - Not every technique helps every model — ReduceLROnPlateau and BatchNormalization both hurt here. Always measure; never assume.
 - Accuracy and F1 measure different things. On imbalanced data, a model can improve accuracy by predicting the majority class more aggressively while simultaneously hurting F1. F1 is the honest metric for churn.
 - Threshold tuning is free — adjusting the classification cutoff requires no retraining and directly shifts the precision/recall tradeoff.

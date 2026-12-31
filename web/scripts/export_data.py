@@ -6,6 +6,8 @@ main.py ends by handing its results to visualize_data(). This script calls the s
 comparison methods and records those arguments instead of opening a window, so every
 number in the app is one the original code computed. Nothing is tuned or scored here.
 """
+import copy
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -13,7 +15,6 @@ from pathlib import Path
 import matplotlib
 import numpy as np
 import pandas as pd
-import tensorflow as tf
 
 matplotlib.use("Agg")
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,10 +22,14 @@ WEB = ROOT / "web"
 sys.path.insert(0, str(ROOT))
 
 import comparisons  # noqa: E402
+import neural_network  # noqa: E402
+import nn_architectures  # noqa: E402
 
-# main.py sets no seed, so the neural network differs a little on every run.
-# Fixing one here only makes this export repeatable.
-SEED = 817
+# main.py sets no seed, so the neural network differs a little on every run. This export
+# trains it this many times and keeps the run with the median F1, so the app shows a
+# typical result. It sets no seed either: seeded runs scored about 0.01 higher in F1,
+# so they would not represent main.py.
+NN_RUNS = 11
 RAW = ["gender", "SeniorCitizen", "Partner", "Dependents", "tenure", "PhoneService",
        "MultipleLines", "OnlineSecurity", "OnlineBackup", "DeviceProtection",
        "TechSupport", "StreamingTV", "StreamingMovies", "InternetService", "Contract",
@@ -99,11 +104,19 @@ def main():
     comparisons.visualize_data = lambda y, **kw: shown.update(
         y=y, one=kw["one_predictions"], two=kw["two_predictions"], **kw)
 
-    # main.py's default comparison: neural network vs. XGBoost.
-    tf.keras.utils.set_random_seed(SEED)
+    # main.py's default comparison: neural network vs. XGBoost. The network and its early
+    # stopper are module-level objects that keep their state, so each run gets fresh ones.
     comparison = comparisons.MachineLearningComparison()
-    comparison.neural_xgb_compare()
-    nn = result("nn", "Neural Network", shown["one"], shown["one_threshold"], shown["one_metrics"])
+    untrained_stopper = copy.deepcopy(neural_network.early_stop)
+    runs = []
+    for _ in range(NN_RUNS):
+        neural_network.models = importlib.reload(nn_architectures).models
+        neural_network.early_stop = copy.deepcopy(untrained_stopper)
+        comparison.neural_xgb_compare()
+        runs.append(result("nn", "Neural Network", shown["one"], shown["one_threshold"], shown["one_metrics"]))
+    runs.sort(key=lambda r: float(r["metrics"]["F1-Score"]))
+    print("neural network F1 by run:", [r["metrics"]["F1-Score"] for r in runs])
+    nn = runs[len(runs) // 2]
     xgb = result("xgb", "XGBoost", shown["two"], shown["two_threshold"], shown["two_metrics"])
 
     # The logistic regression half of the other comparison.
