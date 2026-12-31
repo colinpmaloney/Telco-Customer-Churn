@@ -96,9 +96,8 @@ def main():
         return trained["xgb"]
 
     comparisons.create_xgb_model = record_xgb
-    comparisons.visualize_data = lambda y, *preds, **kw: shown.update(
-        y=y, one=preds[0] if preds else kw["one_predictions"],
-        two=preds[1] if preds else kw["two_predictions"], **kw)
+    comparisons.visualize_data = lambda y, **kw: shown.update(
+        y=y, one=kw["one_predictions"], two=kw["two_predictions"], **kw)
 
     # main.py's default comparison: neural network vs. XGBoost.
     tf.keras.utils.set_random_seed(SEED)
@@ -107,11 +106,9 @@ def main():
     nn = result("nn", "Neural Network", shown["one"], shown["one_threshold"], shown["one_metrics"])
     xgb = result("xgb", "XGBoost", shown["two"], shown["two_threshold"], shown["two_metrics"])
 
-    # The logistic regression half of the other comparison. Its closing call to
-    # visualize_data() uses argument names that function no longer has; recording
-    # the arguments sidesteps that.
+    # The logistic regression half of the other comparison.
     comparison.logistic_neural_compare()
-    lr = result("lr", "Logistic Regression", shown["one"], shown["lr_threshold"], shown["lr_metrics"])
+    lr = result("lr", "Logistic Regression", shown["one"], shown["one_threshold"], shown["one_metrics"])
 
     raw = load_raw()
     test = raw[raw["split"] == 2]

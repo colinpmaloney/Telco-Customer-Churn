@@ -15,7 +15,7 @@ This project spans Courses 1 and 2 of the [Stanford Machine Learning Specializat
 Customer churn is a critical metric for service providers. Identifying at-risk customers before they leave allows for targeted retention strategies. This project asks: does the added complexity of a Neural Network or boosted tree ensemble produce enough lift to justify deployment over a simpler linear model?
 
 ### The Dataset
-**IBM Telco Customer Churn** — ~7,000 customers, 19 raw features (30 after encoding). Target variable: `Churn` (binary). Class imbalance: ~73% stayed, ~27% churned.
+**IBM Telco Customer Churn** — ~7,000 customers, 19 raw features (30 after encoding, 35 with the engineered ones). Target variable: `Churn` (binary). Class imbalance: ~73% stayed, ~27% churned.
 
 ---
 
@@ -27,12 +27,14 @@ Customer churn is a critical metric for service providers. Identifying at-risk c
 
 | Metric | Logistic Regression | Neural Network | XGBoost |
 | :--- | :--- | :--- | :--- |
-| **Accuracy** | 0.7952 | 0.7980 (val) | — |
-| **F1-Score** | 0.5472 | 0.6229 | **0.6572** |
-| **Cost (J)** | 0.4173 | 0.4786 | — |
-| **Training Latency** | 1.00s | 3.55s | **0.16s** |
+| **Accuracy** | 0.7952 | 0.7923 (val) | — |
+| **F1-Score** | 0.5472 | 0.6233 | **0.6576** |
+| **Cost (J)** | 0.4173 | 0.4660 (val) | — |
+| **Training Latency** | 0.76s | 4.83s | **0.11s** |
 
-**XGBoost wins on F1-Score (+0.034 over NN) while training 22× faster.** On structured tabular data, gradient boosted trees consistently outperform neural networks at this data scale — capturing non-linear feature interactions without requiring normalization, architecture search, or careful learning rate tuning.
+Measured on an Apple M1 Pro. Times are medians: 5 runs for Logistic Regression and XGBoost, 10 for the Neural Network. The Neural Network has no fixed seed, so its scores are medians too. Its F1 ranged from 0.587 to 0.642 and its training time from 3.78s to 5.88s. The screenshots show a single run.
+
+**XGBoost wins on F1-Score (+0.034 over NN) while training about 44× faster.** On structured tabular data, gradient boosted trees consistently outperform neural networks at this data scale — capturing non-linear feature interactions without requiring normalization, architecture search, or careful learning rate tuning.
 
 ### Error & Confidence Breakdown
 
@@ -65,7 +67,7 @@ The confusion matrices show the progression clearly: Logistic Regression misses 
 | `IsHighRisk` | High charges + short tenure + no 2yr contract | Composite high-churn-risk flag |
 
 - **Normalization:** Z-score `(x - μ) / σ` for 5 continuous features. Statistics fit on training set only — applied to CV and test sets to prevent leakage.
-- **Split:** 80/10/10 train/cv/test (`random_state=817`). CV set used exclusively for hyperparameter tuning; test set held out until final evaluation.
+- **Split:** 80/10/10 train/cv/test (`random_state=817`). CV set used exclusively for hyperparameter tuning; the Logistic Regression and XGBoost models never see the test set before final evaluation. The Neural Network's early stopping monitors the test set in the final comparison (`DEV_MODE = False`), so its scores may be slightly optimistic.
 
 ### 2. Model Architectures
 
@@ -74,7 +76,7 @@ The confusion matrices show the progression clearly: Logistic Regression misses 
 **Neural Network** — best architecture from a 14-model sweep:
 
 ```
-Input (30 features)
+Input (35 features)
 ├─ Dense(128, ReLU) + L2(λ=0.001)
 ├─ Dense(64,  ReLU) + L2(λ=0.001)
 └─ Dense(1,   Linear)              ← logits, sigmoid applied post-training
@@ -104,7 +106,7 @@ gamma           = 0.1
 
 - **Early Stopping:** `early_stopping_rounds=50` — training halts when CV loss stops improving, preventing overfitting without manually tuning `n_estimators`.
 - **Threshold Tuning:** Prediction threshold swept on CV set (`0.20 → 0.70`) to maximize F1 — the default 0.5 is suboptimal for imbalanced data.
-- **Feature Importance:** Ranked by `gain` (average loss reduction per split). Top signals: `Contract_Two year`, `InternetService_Fiber optic`, `IsHighRisk`.
+- **Feature Importance:** Ranked by `gain` (average loss reduction per split). Top signals: `IsHighRisk`, `StreamingTV_No internet service`, `Contract_Two year`.
 
 ---
 
@@ -117,7 +119,7 @@ gamma           = 0.1
 | **Learning Rate (α)** | 1.0 | 0.001 | 0.05 |
 | **Regularization** | λ=0.0001 (L2) | λ=0.001 (L2) | λ=1.5 (L2), α=0.1 (L1) |
 | **Iterations / Epochs** | 10,000 | 300 (early stopping, patience=15) | 500 (early stopping, rounds=50) |
-| **Classification Threshold** | 0.57 | 0.57 | CV-tuned (~0.62) |
+| **Classification Threshold** | 0.57 | 0.57 | CV-tuned (0.35) |
 
 ### Optimization Decisions (Neural Network)
 
@@ -180,7 +182,7 @@ Each parameter was swept independently on CV F1, holding all others fixed. Test 
 - Threshold tuning is free — adjusting the classification cutoff requires no retraining and directly shifts the precision/recall tradeoff.
 
 **XGBoost / Boosted Tree Ensembles**
-- On structured tabular data at this scale (~7K rows), gradient boosted trees outperform neural networks in both accuracy and training speed. XGBoost achieved a higher F1 in 0.16s vs. 3.55s for the NN.
+- On structured tabular data at this scale (~7K rows), gradient boosted trees outperform neural networks in both F1 and training speed. XGBoost achieved a higher F1 in 0.11s vs. 4.83s for the NN.
 - XGBoost does not require feature normalization — tree splits are invariant to monotonic transformations of feature values.
 - Early stopping removes the need to manually tune `n_estimators` — set it high and let the CV loss decide.
 - The default `max_depth=6` overfit on this dataset. Shallower trees (depth 5) generalized better, confirming that churn is a relatively simple decision boundary.
