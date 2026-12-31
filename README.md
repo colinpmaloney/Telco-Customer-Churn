@@ -1,5 +1,9 @@
 # Telco Churn: Logistic Regression vs. Neural Network vs. XGBoost
 
+[![7,032 customers drawn as dots and grouped by contract](Images/Web-Story.png)](web/)
+
+**[Explore the interactive version](web/)**: a Next.js data story where the trained XGBoost model runs in your browser.
+
 ### The Mission
 The goal of this project is to move beyond "black-box" modeling. I compare a hand-built **Logistic Regression** model, a tuned **Neural Network**, and a tuned **XGBoost** classifier to predict customer churn.
 
