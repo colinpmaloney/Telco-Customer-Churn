@@ -19,14 +19,14 @@ const LABEL_SPACE = 46;
 
 export function layout(
   rows: Row[],
-  groupOf: (r: Row) => number,
+  groupOf: (index: number) => number,
   groupCount: number,
   width: number,
   height: number,
 ): Layout {
   const members: number[][] = Array.from({ length: groupCount }, () => []);
-  rows.forEach((r, i) => members[groupOf(r)].push(i));
-  // Churners sit in the middle, so the size of the core shows the churn rate.
+  rows.forEach((_, i) => members[groupOf(i)].push(i));
+  // Churners sit in the middle, so the core shows how many left.
   for (const m of members) m.sort((a, b) => Number(rows[b].churned) - Number(rows[a].churned));
 
   // Try every column count and keep the one that allows the largest dots.

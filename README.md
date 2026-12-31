@@ -1,6 +1,6 @@
 # Telco Churn: Logistic Regression vs. Neural Network vs. XGBoost
 
-[![7,032 customers drawn as dots and grouped by contract](Images/Web-Dashboard.png)](web/)
+[![Test customers drawn as dots and sorted by XGBoost result](Images/Web-Dashboard.png)](web/)
 
 **[Explore the interactive version](web/)**: a Next.js dashboard where the trained XGBoost model runs in your browser.
 
