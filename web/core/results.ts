@@ -38,21 +38,21 @@ export function histogram(m: Model): { left: number; stayed: number }[] {
   return bins;
 }
 
-/** Published in the repo: training times from README.md, F1 from Images/Model-Comparison.png. */
+/** Published in the repo: training times from README.md, median F1 of 12 sweeps from Images/Model-Comparison.png. */
 export const README_TIMES: Record<ModelId, string> = { lr: "0.76s", nn: "4.83s", xgb: "0.11s" };
 export const SWEEP: { name: string; f1: number }[] = [
-  { name: "128-64, no dropout", f1: 0.667 },
-  { name: "128-64-32, dropout 0.05", f1: 0.661 },
-  { name: "64-32, dropout 0.05", f1: 0.643 },
-  { name: "128-64, dropout 0.30", f1: 0.642 },
-  { name: "128-64-32, dropout 0.02", f1: 0.642 },
-  { name: "128-64, dropout 0.02", f1: 0.638 },
-  { name: "128-64, dropout 0.05", f1: 0.637 },
-  { name: "128-128, dropout 0.05", f1: 0.637 },
-  { name: "128-64, dropout 0.20", f1: 0.636 },
-  { name: "128-64, dropout 0.15", f1: 0.635 },
-  { name: "256-128, dropout 0.05", f1: 0.631 },
-  { name: "256-64, dropout 0.05", f1: 0.626 },
-  { name: "256-128-64, dropout 0.05", f1: 0.626 },
-  { name: "128-64, dropout 0.10", f1: 0.623 },
+  { name: "128-64-32, dropout 0.02", f1: 0.643 },
+  { name: "256-64, dropout 0.05", f1: 0.641 },
+  { name: "128-64, dropout 0.02", f1: 0.641 },
+  { name: "128-64-32, dropout 0.05", f1: 0.641 },
+  { name: "128-64, no dropout", f1: 0.641 },
+  { name: "128-64, dropout 0.20", f1: 0.641 },
+  { name: "256-128-64, dropout 0.05", f1: 0.640 },
+  { name: "128-64, dropout 0.15", f1: 0.640 },
+  { name: "128-64, dropout 0.30", f1: 0.639 },
+  { name: "256-128, dropout 0.05", f1: 0.638 },
+  { name: "64-32, dropout 0.05", f1: 0.637 },
+  { name: "128-128, dropout 0.05", f1: 0.636 },
+  { name: "128-64, dropout 0.10", f1: 0.635 },
+  { name: "128-64, dropout 0.05", f1: 0.634 },
 ];

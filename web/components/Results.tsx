@@ -95,7 +95,7 @@ export default function Results() {
             {id === "nn" && (
               <p className="note">
                 Early stopping for this model watched the same test customers it is scored on. Its
-                results also change a little from run to run.
+                results also change a little from run to run. This is the median run of 11 by F1 score.
               </p>
             )}
           </div>
