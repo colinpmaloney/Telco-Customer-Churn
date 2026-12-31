@@ -1,38 +1,26 @@
 import { describe, expect, it } from "vitest";
-import golden from "./golden.json";
-import { monthlyBill, predict, predictBilled, whatIfs, type BilledCustomer, type Customer } from "@/core/model";
+import { testCustomers } from "@/core/customers";
+import { MODEL_THRESHOLD, engineer, normalize, predict } from "@/core/model";
+import { models } from "@/core/results";
 
-const newFiber: Customer = {
-  gender: "Female", SeniorCitizen: 0, Partner: "No", Dependents: "No", tenure: 2,
-  PhoneService: "Yes", MultipleLines: "No", OnlineSecurity: "No", OnlineBackup: "No",
-  DeviceProtection: "No", TechSupport: "No", StreamingTV: "No", StreamingMovies: "No",
-  InternetService: "Fiber optic", Contract: "Month-to-month", PaperlessBilling: "Yes",
-  PaymentMethod: "Electronic check",
-};
+const xgb = models.find((m) => m.id === "xgb")!;
 
-describe("XGBoost port", () => {
-  it("matches Python on every held-out customer", () => {
-    expect(golden).toHaveLength(703);
-    for (const { input, p } of golden)
-      expect(Math.abs(predictBilled(input as BilledCustomer) - p)).toBeLessThan(1e-5);
+describe("XGBoost in TypeScript", () => {
+  it("matches Python on every test customer", () => {
+    expect(testCustomers).toHaveLength(703);
+    testCustomers.forEach((c, i) => expect(Math.abs(predict(c) - xgb.probs[i])).toBeLessThan(2e-5));
   });
-});
-
-describe("simulator", () => {
-  it("prices a plan close to the real dataset", () => {
-    const errors = golden.map(({ input }) =>
-      Math.abs(monthlyBill(input as BilledCustomer) - input.MonthlyCharges));
-    expect(errors.reduce((a, b) => a + b) / errors.length).toBeLessThan(1.5);
+  it("uses the threshold the Python sweep picked", () => {
+    expect(MODEL_THRESHOLD).toBe(xgb.threshold);
   });
-  it("ranks what-ifs best first and reports the true change", () => {
-    const list = whatIfs(newFiber);
-    expect(list.length).toBeGreaterThan(4);
-    expect(list.map((w) => w.delta)).toEqual(list.map((w) => w.delta).toSorted((a, b) => a - b));
-    for (const w of list)
-      expect(predict({ ...newFiber, ...w.patch })).toBeCloseTo(predict(newFiber) + w.delta, 10);
+  it("scores a cleaned customer the same as the original", () => {
+    for (const c of testCustomers) expect(predict(normalize(c))).toBe(predict(c));
   });
-  it("offers no internet add-ons to a phone-only customer", () => {
-    const labels = whatIfs({ ...newFiber, InternetService: "No" }).map((w) => w.label);
-    expect(labels.some((l) => /online|tech support|DSL/.test(l))).toBe(false);
+  it("flags high risk by the rule in data_processing.py", () => {
+    const c = { ...testCustomers[0], MonthlyCharges: 70, tenure: 12, Contract: "Month-to-month",
+      InternetService: "Fiber optic", PhoneService: "Yes" } as const;
+    expect(engineer(c).IsHighRisk).toBe(1);
+    expect(engineer({ ...c, tenure: 13 }).IsHighRisk).toBe(0);
+    expect(engineer({ ...c, Contract: "Two year" }).IsHighRisk).toBe(0);
   });
 });

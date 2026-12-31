@@ -1,16 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { CONTRACTS, INTERNETS, churnRate, rows } from "@/core/customers";
-import { int, pct } from "@/core/format";
+import { CONTRACTS, INTERNETS, type Row } from "@/core/customers";
+import { int } from "@/core/format";
 import { layout } from "@/core/layout";
-import type { Grouping } from "./Groups";
 import { useSize } from "./useSize";
 
 const DURATION = 700;
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
-export default function DotField({ grouping }: { grouping: Grouping }) {
+interface Props {
+  rows: Row[];
+  groups: readonly string[];
+  /** Must keep its identity between renders, or the dots start moving again. */
+  groupOf: (index: number) => number;
+}
+
+/** One dot per customer. Changing groupOf moves each dot to its new group. */
+export default function DotField({ rows, groups, groupOf }: Props) {
   const [box, { width, height }] = useSize<HTMLDivElement>();
   const canvas = useRef<HTMLCanvasElement>(null);
   /** Where the dots are right now, so an interrupted move continues smoothly. */
@@ -20,14 +27,15 @@ export default function DotField({ grouping }: { grouping: Grouping }) {
 
   const target = useMemo(
     () => (width && height
-      ? layout(rows, grouping.groupOf, grouping.groups.length, width, height)
+      ? layout(rows, groupOf, groups.length, width, height)
       : null),
-    [grouping, width, height],
+    [rows, groups, groupOf, width, height],
   );
-  const rates = useMemo(
-    () => grouping.groups.map((_, g) => churnRate(rows.filter((r) => grouping.groupOf(r) === g))),
-    [grouping],
-  );
+  const counts = useMemo(() => {
+    const n = groups.map(() => 0);
+    rows.forEach((_, i) => n[groupOf(i)]++);
+    return n;
+  }, [rows, groups, groupOf]);
 
   useEffect(() => {
     const query = matchMedia("(prefers-color-scheme: dark)");
@@ -92,7 +100,7 @@ export default function DotField({ grouping }: { grouping: Grouping }) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [target, width, height, scheme]);
+  }, [rows, target, width, height, scheme]);
 
   const find = (e: PointerEvent) => {
     if (!target) return;
@@ -106,19 +114,17 @@ export default function DotField({ grouping }: { grouping: Grouping }) {
     setHover(nearest);
   };
 
-  const summary = grouping.groups
-    .map((g, i) => `${g}: ${int(rates[i].n)} customers, ${pct(rates[i].rate)} left`)
-    .join(". ");
+  const summary = groups.map((g, i) => `${g}: ${int(counts[i])} customers`).join(". ");
   const person = hover === null ? null : rows[hover];
 
   return (
     <figure className="dots">
       <div className="field" ref={box} onPointerMove={find} onPointerDown={find} onPointerLeave={() => setHover(null)}>
         <canvas ref={canvas} role="img" aria-label={summary} />
-        {target && grouping.groups.length > 1 && target.discs.map((d, i) => (
-          <div key={grouping.groups[i]} className="disc-label" style={{ left: d.x, top: d.y + d.r + 6 }}>
-            <strong>{pct(rates[i].rate)}</strong>
-            <span>{grouping.groups[i]}</span>
+        {target && groups.length > 1 && target.discs.map((d, i) => (
+          <div key={groups[i]} className="disc-label" style={{ left: d.x, top: d.y + d.r + 6 }}>
+            <strong>{int(counts[i])}</strong>
+            <span>{groups[i]}</span>
           </div>
         ))}
         {target && person && hover !== null && (

@@ -1,62 +1,46 @@
-import Groups from "@/components/Groups";
-import Heatmap from "@/components/Heatmap";
-import ModelComparison from "@/components/ModelComparison";
+import Comparison from "@/components/Comparison";
+import Dataset from "@/components/Dataset";
+import Results from "@/components/Results";
 import Simulator from "@/components/Simulator";
-import Threshold from "@/components/Threshold";
 import Views, { type View } from "@/components/Views";
-import { churnRate, rows } from "@/core/customers";
-import { int, pct, usd } from "@/core/format";
 import { TREE_COUNT } from "@/core/model";
 
 const REPO = "https://github.com/colinpmaloney/Telco-Customer-Churn";
 
-const all = churnRate(rows);
-const lostBills = rows.reduce((s, r) => s + (r.churned ? r.monthly : 0), 0);
-const totalBills = rows.reduce((s, r) => s + r.monthly, 0);
-
-const STATS = [
-  { label: "Customers", value: int(all.n) },
-  { label: "Left", value: int(all.churned) },
-  { label: "Churn rate", value: pct(all.rate, 1) },
-  { label: "Monthly bills lost", value: usd(lostBills), detail: `${pct(lostBills / totalBills)} of all billing` },
+/** From the README's feature engineering table and data_processing.py. */
+const FEATURES = [
+  ["Core products", "Internet plus phone subscriptions", "Measures service commitment"],
+  ["Internet add-ons", "Security, support, protection and backup, counted", "More add-ons, more lock-in"],
+  ["Unprotected", "No online security and no tech support", "Dissatisfied users are churn-prone"],
+  ["Relationships", "Has a partner or dependents", "A stable home life goes with lower churn"],
+  ["High risk", "$70 or more a month, 12 months or less, no two-year contract, both internet and phone", "Combines several warning signs"],
 ];
 
 const VIEWS: View[] = [
   {
-    id: "overview",
-    label: "Who left",
+    id: "results",
+    label: "Results",
     content: (
       <>
-        <dl className="stats">
-          {STATS.map((s) => (
-            <div key={s.label}>
-              <dt>{s.label}</dt>
-              <dd>{s.value}{s.detail && <span>{s.detail}</span>}</dd>
-            </div>
-          ))}
-        </dl>
-        <Groups />
         <div className="heading">
-          <h2>A contract matters more than time</h2>
-          <p>
-            Even after five years, month-to-month customers leave more often than brand-new
-            customers on a one-year contract.
-          </p>
+          <h2>Three models, 703 test customers</h2>
+          <p>Pick a model to see who it caught, who it missed and how sure it was.</p>
         </div>
-        <Heatmap />
+        <Results />
       </>
     ),
   },
+  { id: "compare", label: "Compare", content: <Comparison /> },
   {
-    id: "simulator",
-    label: "Simulator",
+    id: "try",
+    label: "Try it",
     content: (
       <>
         <div className="heading">
-          <h2>Try to keep this customer</h2>
+          <h2>Ask the model about a customer</h2>
           <p>
-            Build a customer and watch the risk move. This is the real XGBoost model, all{" "}
-            {TREE_COUNT} trees of it, running in your browser.
+            The trained XGBoost model, all {TREE_COUNT} trees of it, runs in your browser. Step
+            through real test customers, or change one and see the score move.
           </p>
         </div>
         <Simulator />
@@ -64,25 +48,24 @@ const VIEWS: View[] = [
     ),
   },
   {
-    id: "cutoff",
-    label: "Cutoff",
+    id: "data",
+    label: "Data",
     content: (
       <>
+        <Dataset />
         <div className="heading">
-          <h2>When is a customer worth a call?</h2>
-          <p>
-            Set the price of a retention offer and find the risk cutoff that earns the most, on 703
-            customers the model never saw in training.
-          </p>
+          <h2>Five features added by hand</h2>
+          <p>Derived from the original columns before training.</p>
         </div>
-        <Threshold />
+        <div className="panel">
+          <dl className="features">
+            {FEATURES.map(([name, definition, why]) => (
+              <div key={name}><dt>{name}</dt><dd>{definition}</dd><dd className="note">{why}</dd></div>
+            ))}
+          </dl>
+        </div>
       </>
     ),
-  },
-  {
-    id: "models",
-    label: "Models",
-    content: <ModelComparison />,
   },
 ];
 
@@ -92,9 +75,8 @@ export default function Page() {
       <Views title="Who hangs up?" views={VIEWS} action={<a href={REPO}>Code on GitHub</a>} />
       <footer className="wrap">
         <p>
-          Data: IBM Telco Customer Churn, a public sample dataset about a fictional company. Eleven
-          customers with no billing history were removed. Built with Next.js and TypeScript. Models
-          trained in Python with NumPy, TensorFlow and XGBoost.
+          Predicting customer churn with logistic regression written in NumPy, a TensorFlow neural
+          network and XGBoost. Data: IBM Telco Customer Churn, a public sample dataset.
         </p>
       </footer>
     </>

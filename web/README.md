@@ -2,11 +2,14 @@
 
 An interactive dashboard about the IBM Telco churn dataset, built with Next.js and TypeScript.
 
-- **Who left:** 7,032 canvas dots, one per customer, regroup when you pick a grouping.
-- **Heatmap:** churn by contract and tenure, filtered by internet service.
-- **Simulator:** the trained XGBoost model runs in the browser and scores a customer you build.
-- **Cutoff explorer:** turns model scores into dollars, so you can see which cutoff pays.
-- **Model comparison:** all three models from this repo, with tuned cutoffs and 95% ranges.
+- **Results:** 703 dots, one per test customer, sort into each model's confusion matrix.
+- **Compare:** the three models side by side, XGBoost's top features and the 14-network sweep.
+- **Try it:** the trained XGBoost model runs in the browser on real or edited customers.
+- **Data:** the churn imbalance, the 80/10/10 split and the engineered features.
+
+Every number comes from the Python in this repo. `scripts/export_data.py` runs
+`comparisons.py` unchanged and records what it passes to `visualize_data()`. Training times and the
+14-network sweep are copied from the main README and its chart.
 
 ## Run it
 
@@ -30,17 +33,16 @@ python web/scripts/export_data.py
 
 If TensorFlow fails to import, install `numpy<2.4`.
 
-The script reuses the repo's own data processing and model code. It differs from `main.py` in one
-way: the neural network's early stopping watches the validation set instead of the test set, so the
-test scores stay honest. Its numbers can shift slightly between machines.
+The neural network has no fixed seed in `main.py`, so its score varies by run. The export sets one
+so its own output is repeatable.
 
 ## How it fits together
 
 | Path | What it does |
 | :--- | :--- |
-| `scripts/export_data.py` | Trains the models and writes `data/*.json` |
+| `scripts/export_data.py` | Runs the comparisons and writes `data/*.json` |
 | `core/model.ts` | Feature engineering and XGBoost inference in TypeScript |
-| `core/evaluation.ts` | Confusion counts and net value at each cutoff |
+| `core/results.ts` | Confusion counts and score histograms |
 | `core/layout.ts` | Packs the dots into discs |
 | `components/` | The view switcher and the charts in each view |
 
